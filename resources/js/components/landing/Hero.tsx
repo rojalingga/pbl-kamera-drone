@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from '@inertiajs/react';
-import { Sparkles, ArrowRight, ShieldCheck, Star, Clock, CheckCircle2 } from 'lucide-react';
+import { Sparkles, ArrowRight, ShieldCheck, Clock, CheckCircle2 } from 'lucide-react';
 
 interface HeroProps {
   onScrollToUnitUnggulan: (e: React.MouseEvent) => void;
@@ -78,28 +78,6 @@ export default function Hero({ onScrollToUnitUnggulan, isDark = false }: HeroPro
                 alt="SkyLens Equipment"
                 className="w-full h-auto object-contain drop-shadow-2xl select-none"
               />
-
-              {/* Floating Glassmorphic Pill 1 — Rating */}
-              <div className="absolute -top-2 -left-2 sm:-left-4 px-4 py-2.5 rounded-2xl bg-white/90 backdrop-blur-xl border border-black/10 shadow-xl flex items-center gap-3">
-                <div className="w-8 h-8 rounded-xl bg-amber-400 text-white flex items-center justify-center">
-                  <Star className="w-4 h-4 fill-current" />
-                </div>
-                <div>
-                  <p className="text-xs font-black text-black">4.9 / 5.0</p>
-                  <p className="text-[10px] text-black/50 font-medium">Ulasan Kreator</p>
-                </div>
-              </div>
-
-              {/* Floating Glassmorphic Pill 2 — Ready Stock */}
-              <div className="absolute -bottom-2 -right-2 sm:-right-4 px-4 py-2.5 rounded-2xl bg-white/90 backdrop-blur-xl border border-black/10 shadow-xl flex items-center gap-3">
-                <div className="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center">
-                  <CheckCircle2 className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-black text-black">90+ Unit Gear</p>
-                  <p className="text-[10px] text-black/50 font-medium">Siap Disewa Kapan Saja</p>
-                </div>
-              </div>
             </div>
           </div>
 

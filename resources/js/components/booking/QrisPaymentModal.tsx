@@ -87,7 +87,7 @@ export default function QrisPaymentModal({
         {loading ? (
           <div className="py-16 flex flex-col items-center justify-center text-center">
             <RefreshCw className="w-8 h-8 text-brand-500 animate-spin mb-3" />
-            <p className="text-sm font-semibold text-black/60">Menyiapkan kode QRIS Midtrans...</p>
+            <p className="text-sm font-semibold text-black/60">Menyiapkan kode QRIS...</p>
           </div>
         ) : error ? (
           <div className="py-8 text-center">
@@ -146,7 +146,7 @@ export default function QrisPaymentModal({
             <div className="flex items-center gap-2 mb-2">
               <QrCode className="w-5 h-5 text-brand-500" />
               <span className="text-xs font-bold uppercase tracking-widest text-brand-500">
-                Pembayaran QRIS Midtrans
+                Pembayaran QRIS
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-black tracking-tight mb-1">
@@ -169,7 +169,7 @@ export default function QrisPaymentModal({
               {pembayaran?.qr_url ? (
                 <img
                   src={pembayaran.qr_url}
-                  alt="QRIS Midtrans"
+                  alt="QRIS"
                   className="w-56 h-56 object-contain rounded-xl"
                 />
               ) : pembayaran?.qr_string ? (

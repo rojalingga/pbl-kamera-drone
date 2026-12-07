@@ -163,9 +163,7 @@ export default function EquipmentCategories({ isDark = false }: EquipmentCategor
                   }}
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => {
-                    const targetCategory =
-                      cat.id === 'kamera' ? 'Kamera' : cat.id === 'drone' ? 'Drone' : cat.id === 'lensa' ? 'Lensa' : 'Semua';
-                    window.location.href = `/katalog?kategori=${encodeURIComponent(targetCategory)}`;
+                    window.location.href = '/katalog';
                   }}
                   className={`py-6 md:py-8 cursor-pointer transition-colors duration-700 border-b group flex items-center ${
                     isDark ? 'border-white/10' : 'border-black/10'

@@ -710,7 +710,7 @@ export default function Keranjang({ items: initialItems }: KeranjangProps) {
                 <div className="pt-2.5 border-t border-black/5 flex items-center justify-between">
                   <div>
                     <span className="text-xs font-bold text-black block">Total Biaya Pembayaran</span>
-                    <span className="text-[11px] text-black/40">Pembayaran instan via QRIS Midtrans</span>
+                    <span className="text-[11px] text-black/40">Pembayaran instan via QRIS</span>
                   </div>
                   <span className="text-xl sm:text-2xl font-black text-brand-600">
                     {formatRupiah(totalCheckoutAmount)}
@@ -721,7 +721,7 @@ export default function Keranjang({ items: initialItems }: KeranjangProps) {
               <div className="flex items-center gap-2 text-[11px] text-black/50 bg-black/2 p-3 rounded-xl border border-black/5">
                 <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
                 <span>
-                  Verifikasi pembayaran QRIS otomatis terhubung langsung ke Midtrans tanpa perlu konfirmasi manual.
+                  Verifikasi pembayaran QRIS otomatis tanpa perlu konfirmasi manual.
                 </span>
               </div>
             </div>

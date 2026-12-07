@@ -51,7 +51,7 @@ export default function FeaturedProducts({
               href="/katalog"
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm shadow-lg shadow-brand-500/20 transition-all"
             >
-              Lihat Seluruh Katalog ({itemsToDisplay.length}+) <ArrowRight className="w-4 h-4 ml-1" />
+              Lihat Seluruh Katalog <ArrowRight className="w-4 h-4 ml-1" />
             </Link>
           </div>
         </motion.div>
