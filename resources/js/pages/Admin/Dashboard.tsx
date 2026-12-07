@@ -1,7 +1,6 @@
-import React, { useState } from "react";
+import React, { lazy, Suspense, useState } from "react";
 import { Head, Link, router } from "@inertiajs/react";
 import AppLayout from "@/layout/AppLayout";
-import ReactApexChart from "react-apexcharts";
 import type { ApexOptions } from "apexcharts";
 import {
   TrendingUp,
@@ -32,6 +31,8 @@ import {
   RefreshCw,
   ShoppingBag,
 } from "lucide-react";
+
+const ReactApexChart = lazy(() => import("@/lib/apexCharts"));
 
 interface DashboardProps {
   filter: {
@@ -975,12 +976,18 @@ export default function Dashboard({
 
               {/* Chart Render */}
               <div className="w-full min-h-[310px]">
-                <ReactApexChart
-                  options={chartKeuanganOptions}
-                  series={chartKeuanganSeries}
-                  type="bar"
-                  height={310}
-                />
+                <Suspense
+                  fallback={
+                    <div className="w-full h-[310px] rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse" />
+                  }
+                >
+                  <ReactApexChart
+                    options={chartKeuanganOptions}
+                    series={chartKeuanganSeries}
+                    type="bar"
+                    height={310}
+                  />
+                </Suspense>
               </div>
             </div>
 

@@ -26,6 +26,11 @@ export default defineConfig({
             '@': path.resolve(import.meta.dirname, './resources/js'),
         },
     },
+    build: {
+        // Chunk ApexCharts (~623 kB) sengaja dipisah dan di-lazy-load dari Dashboard;
+        // ambang dinaikkan agar warning hanya muncul untuk chunk yang benar-benar tak terduga.
+        chunkSizeWarningLimit: 700,
+    },
     server: {
         watch: {
             ignored: ['**/storage/framework/views/**'],
