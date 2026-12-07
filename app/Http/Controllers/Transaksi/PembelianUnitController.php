@@ -130,7 +130,6 @@ class PembelianUnitController extends Controller
                     'jumlah' => (int) $detail['jumlah'],
                 ]);
 
-                // Hanya mutasi stok jika disetujui owner (status Disetujui)
                 if ($isOwnerAcc === PembelianUnit::STATUS_DISETUJUI) {
                     $this->stok->tambah($detail['id_barang'], (int) $detail['jumlah'], RiwayatStokService::MASUK, [
                         'id_pembelian_unit_detail' => $detailBaru->id,
@@ -138,7 +137,6 @@ class PembelianUnitController extends Controller
                 }
             }
 
-            // Hanya potong saldo/catat pengeluaran jika disetujui owner (status Disetujui)
             if ($isOwnerAcc === PembelianUnit::STATUS_DISETUJUI) {
                 $total = $this->hitungTotal($request->details);
                 $pengeluaran = $this->buatPengeluaran($pembelian->id, $request, $total);
@@ -172,7 +170,6 @@ class PembelianUnitController extends Controller
         $statusLama = (int) ($pembelian->is_owner_acc ?? PembelianUnit::STATUS_PENDING);
         $isOwner = $request->user()?->isOwner() ?? false;
 
-        // Non-owner tidak boleh mengubah status persetujuan: status lama dipertahankan.
         if ($isOwner) {
             $statusBaru = (int) ($request->is_owner_acc ?? $statusLama);
             $alasanPenolakan = $statusBaru === PembelianUnit::STATUS_DITOLAK ? $request->alasan_penolakan : null;
@@ -183,7 +180,6 @@ class PembelianUnitController extends Controller
 
         DB::beginTransaction();
         try {
-            // Jika sebelumnya sudah disetujui, batalkan mutasi stok dan saldo lama
             if ($statusLama === PembelianUnit::STATUS_DISETUJUI) {
                 foreach ($pembelian->details as $detailLama) {
                     $this->stok->batalkanMasuk($detailLama->id_barang, (int) $detailLama->jumlah, [
@@ -220,7 +216,6 @@ class PembelianUnitController extends Controller
                     'jumlah' => (int) $detail['jumlah'],
                 ]);
 
-                // Mutasi stok hanya jika status baru disetujui
                 if ($statusBaru === PembelianUnit::STATUS_DISETUJUI) {
                     $this->stok->tambah($detail['id_barang'], (int) $detail['jumlah'], RiwayatStokService::MASUK, [
                         'id_pembelian_unit_detail' => $detailBaru->id,
@@ -235,7 +230,6 @@ class PembelianUnitController extends Controller
                 'alasan_penolakan' => $alasanPenolakan,
             ]);
 
-            // Jika status baru disetujui
             if ($statusBaru === PembelianUnit::STATUS_DISETUJUI) {
                 $total = $this->hitungTotal($request->details);
                 $pengeluaran = $pembelian->pengeluaran;
@@ -275,7 +269,6 @@ class PembelianUnitController extends Controller
                     ], $request->tanggal);
                 }
             } else {
-                // Jika status baru bukan disetujui (Pending / Ditolak), hapus pengeluaran jika ada
                 $pengeluaran = $pembelian->pengeluaran;
                 if ($pengeluaran) {
                     if (! empty($pengeluaran->lampiran)) {
@@ -359,7 +352,7 @@ class PembelianUnitController extends Controller
 
     private function validasi(Request $request): void
     {
-        $request->validate([
+        $rules = [
             'tanggal' => 'required|date',
             'keterangan' => 'nullable|string|max:255',
             'is_owner_acc' => 'nullable|integer|in:'.PembelianUnit::STATUS_PENDING.','.PembelianUnit::STATUS_DISETUJUI.','.PembelianUnit::STATUS_DITOLAK,
@@ -370,7 +363,9 @@ class PembelianUnitController extends Controller
             'details.*.id_barang' => 'required|string|exists:barang,id',
             'details.*.harga_beli' => 'required|numeric|min:0',
             'details.*.jumlah' => 'required|integer|min:1',
-        ], [
+        ];
+
+        $messages = [
             'tanggal.required' => 'Tanggal pembelian wajib diisi.',
             'tanggal.date' => 'Tanggal pembelian tidak valid.',
             'is_owner_acc.in' => 'Status persetujuan owner tidak valid.',
@@ -388,7 +383,9 @@ class PembelianUnitController extends Controller
             'details.*.jumlah.required' => 'Jumlah wajib diisi.',
             'details.*.jumlah.integer' => 'Jumlah harus berupa angka.',
             'details.*.jumlah.min' => 'Jumlah minimal 1.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
     }
 
     private function pesanSaldoTidakCukup(mixed $idRekening): string
@@ -398,11 +395,6 @@ class PembelianUnitController extends Controller
         return $nama ? 'Saldo rekening '.$nama.' tidak cukup!' : 'Saldo rekening tidak mencukupi.';
     }
 
-    /**
-     * Hitung total biaya dari detail barang.
-     *
-     * @param  array<int, array{id_barang: mixed, harga_beli: mixed, jumlah: mixed}>  $details
-     */
     private function hitungTotal(array $details): int
     {
         return (int) collect($details)->sum(
@@ -410,11 +402,6 @@ class PembelianUnitController extends Controller
         );
     }
 
-    /**
-     * Susun data pengeluaran untuk pembelian unit.
-     *
-     * @return array{tgl_pengeluaran: mixed, nominal: int, id_kategori_transaksi: int, id_rekening: mixed, keterangan: mixed, id_pembelian_unit: int}
-     */
     private function dataPengeluaran(int $idPembelian, Request $request, int $total): array
     {
         $kategori = KategoriTransaksi::firstOrCreate(

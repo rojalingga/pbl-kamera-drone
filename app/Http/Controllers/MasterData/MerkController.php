@@ -56,12 +56,16 @@ class MerkController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $rules = [
             'merk' => 'required|string|max:100',
-        ], [
+        ];
+
+        $messages = [
             'merk.required' => 'Merk wajib diisi.',
             'merk.max' => 'Merk maksimal 100 karakter.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         DB::beginTransaction();
         try {
@@ -82,12 +86,16 @@ class MerkController extends Controller
     {
         $data = Merk::findOrFail($id);
 
-        $request->validate([
+        $rules = [
             'merk' => 'required|string|max:100',
-        ], [
+        ];
+
+        $messages = [
             'merk.required' => 'Merk wajib diisi.',
             'merk.max' => 'Merk maksimal 100 karakter.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         DB::beginTransaction();
         try {

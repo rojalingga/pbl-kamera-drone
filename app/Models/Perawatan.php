@@ -49,9 +49,6 @@ class Perawatan extends Model
         return $this->hasMany(Pengeluaran::class, 'id_perawatan');
     }
 
-    /**
-     * Total biaya perawatan = jumlah biaya seluruh baris detail.
-     */
     public function hitungTotalBiaya(): int
     {
         return (int) $this->details->sum('biaya_perawatan');

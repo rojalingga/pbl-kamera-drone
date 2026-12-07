@@ -26,12 +26,16 @@ class LaporanSewaController extends Controller
 
     public function data(Request $request)
     {
-        $request->validate([
+        $rules = [
             'tanggal_awal' => 'nullable|date',
             'tanggal_akhir' => 'nullable|date|after_or_equal:tanggal_awal',
-        ], [
+        ];
+
+        $messages = [
             'tanggal_akhir.after_or_equal' => 'Tanggal akhir tidak boleh sebelum tanggal awal.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         $data = Sewa::with(['customer', 'details.barang'])->withExists('pengembalians')
             ->when($request->filled('tanggal_awal'), fn ($query) => $query->whereDate('tgl_sewa', '>=', $request->tanggal_awal))
@@ -61,12 +65,25 @@ class LaporanSewaController extends Controller
     {
         [$kepala, $baris] = $this->barisLaporan($request);
 
-        return $this->ekspor->pdf('laporan-sewa', 'Laporan Penyewaan', $kepala, $baris, $this->subjudul($request));
+        $periode = $request->filled('tanggal_awal') || $request->filled('tanggal_akhir')
+            ? 'Periode: '.($request->tanggal_awal ?? '-').' s/d '.($request->tanggal_akhir ?? '-')
+            : null;
+
+        return $this->ekspor->pdf('laporan-sewa', 'Laporan Penyewaan', $kepala, $baris, $periode);
     }
 
     private function barisLaporan(Request $request): array
     {
-        $this->validasiFilter($request);
+        $rules = [
+            'tanggal_awal' => 'nullable|date',
+            'tanggal_akhir' => 'nullable|date|after_or_equal:tanggal_awal',
+        ];
+
+        $messages = [
+            'tanggal_akhir.after_or_equal' => 'Tanggal akhir tidak boleh sebelum tanggal awal.',
+        ];
+
+        $request->validate($rules, $messages);
 
         $rows = Sewa::with(['customer', 'details.barang'])->withExists('pengembalians')
             ->when($request->filled('tanggal_awal'), fn ($query) => $query->whereDate('tgl_sewa', '>=', $request->tanggal_awal))
@@ -87,24 +104,5 @@ class LaporanSewaController extends Controller
         ])->all();
 
         return [$kepala, $baris];
-    }
-
-    private function validasiFilter(Request $request): void
-    {
-        $request->validate([
-            'tanggal_awal' => 'nullable|date',
-            'tanggal_akhir' => 'nullable|date|after_or_equal:tanggal_awal',
-        ], [
-            'tanggal_akhir.after_or_equal' => 'Tanggal akhir tidak boleh sebelum tanggal awal.',
-        ]);
-    }
-
-    private function subjudul(Request $request): ?string
-    {
-        $periode = $request->filled('tanggal_awal') || $request->filled('tanggal_akhir')
-            ? 'Periode: '.($request->tanggal_awal ?? '-').' s/d '.($request->tanggal_akhir ?? '-')
-            : null;
-
-        return $periode;
     }
 }

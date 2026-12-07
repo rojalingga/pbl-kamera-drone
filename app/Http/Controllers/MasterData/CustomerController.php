@@ -56,17 +56,21 @@ class CustomerController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $rules = [
             'nama_lengkap' => 'required|string|max:150',
             'no_hp' => 'nullable|string|max:20',
             'password' => 'required|string|min:6',
-        ], [
+        ];
+
+        $messages = [
             'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
             'nama_lengkap.max' => 'Nama lengkap maksimal 150 karakter.',
             'no_hp.max' => 'No HP maksimal 20 karakter.',
             'password.required' => 'Password wajib diisi.',
             'password.min' => 'Password minimal 6 karakter.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         DB::beginTransaction();
         try {
@@ -87,16 +91,20 @@ class CustomerController extends Controller
     {
         $data = Customer::findOrFail($id);
 
-        $request->validate([
+        $rules = [
             'nama_lengkap' => 'required|string|max:150',
             'no_hp' => 'nullable|string|max:20',
             'password' => 'nullable|string|min:6',
-        ], [
+        ];
+
+        $messages = [
             'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
             'nama_lengkap.max' => 'Nama lengkap maksimal 150 karakter.',
             'no_hp.max' => 'No HP maksimal 20 karakter.',
             'password.min' => 'Password minimal 6 karakter.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         DB::beginTransaction();
         try {

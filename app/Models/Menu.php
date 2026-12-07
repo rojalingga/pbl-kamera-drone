@@ -22,9 +22,6 @@ class Menu extends Model
         'hapus',
     ];
 
-    /**
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
@@ -43,5 +40,15 @@ class Menu extends Model
     public function children()
     {
         return $this->hasMany(Menu::class, 'id_parent')->orderBy('urutan');
+    }
+
+    public function hakAkses()
+    {
+        return $this->hasMany(HakAkses::class, 'id_menu');
+    }
+
+    public function roleUsers()
+    {
+        return $this->hasMany(RoleUser::class, 'id_menu');
     }
 }

@@ -38,4 +38,9 @@ class Pengeluaran extends Model
     {
         return $this->belongsTo(PembelianUnit::class, 'id_pembelian_unit');
     }
+
+    public function riwayatSaldos()
+    {
+        return $this->hasMany(RiwayatSaldo::class, 'id_pengeluaran');
+    }
 }

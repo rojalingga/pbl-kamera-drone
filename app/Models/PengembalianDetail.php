@@ -25,9 +25,4 @@ class PengembalianDetail extends Model
     {
         return $this->belongsTo(SewaDetail::class, 'id_sewa_detail');
     }
-
-    public function perawatans()
-    {
-        return $this->hasMany(PerawatanBarang::class, 'id_pengembalian_detail');
-    }
 }

@@ -10,7 +10,6 @@ use Midtrans\CoreApi;
 
 class MidtransService
 {
-    /** Batas panjang `order_id` yang diterima Midtrans. */
     private const ORDER_ID_MAX = 50;
 
     public function __construct()
@@ -26,13 +25,6 @@ class MidtransService
         return $this->buildOrderId('SEWA', $sewa);
     }
 
-    /**
-     * Susun order_id yang dijamin tidak melebihi batas Midtrans.
-     *
-     * Midtrans menolak `transaction_details.order_id` lebih dari 50 karakter,
-     * sedangkan `sewa.id` sekarang berupa UUID 36 karakter. Karena itu referensi
-     * dokumen memakai `no_sewa` dan dipotong bila perlu, bukan UUID mentah.
-     */
     public function buildOrderId(string $prefix, Sewa $sewa): string
     {
         $suffix = now()->format('YmdHis').strtoupper(Str::random(4));
@@ -109,11 +101,6 @@ class MidtransService
         return (array) $response;
     }
 
-    /**
-     * Ambil URL QR code dari response Midtrans.
-     * Prioritaskan `generate-qr-code-v2` (URL statis, tidak butuh auth),
-     * fallback ke `generate-qr-code` atau `qr_code_url`.
-     */
     public function ambilQrUrl(array $response): ?string
     {
         $tautan = [];
@@ -123,14 +110,9 @@ class MidtransService
             $tautan[$nama] = is_array($action) ? ($action['url'] ?? null) : ($action->url ?? null);
         }
 
-        // v2 adalah URL statis tanpa autentikasi, lebih cocok untuk ditampilkan
         return $tautan['generate-qr-code-v2'] ?? $tautan['generate-qr-code'] ?? $response['qr_code_url'] ?? null;
     }
 
-    /**
-     * Ambil qr_string (data QRIS mentah) dari response Midtrans.
-     * String ini digunakan oleh simulator Midtrans untuk verifikasi transaksi.
-     */
     public function ambilQrString(array $response): ?string
     {
         return $response['qr_string'] ?? null;

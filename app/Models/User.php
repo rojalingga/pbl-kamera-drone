@@ -37,9 +37,6 @@ class User extends Authenticatable
         return $this->belongsTo(Role::class, 'id_role');
     }
 
-    /**
-     * Cek apakah user yang sedang login berperan sebagai Owner.
-     */
     public function isOwner(): bool
     {
         return $this->role?->role === 'Owner';
@@ -48,5 +45,20 @@ class User extends Authenticatable
     public function hakAkses()
     {
         return $this->hasMany(HakAkses::class, 'id_user');
+    }
+
+    public function sewas()
+    {
+        return $this->hasMany(Sewa::class, 'id_users');
+    }
+
+    public function pengembalians()
+    {
+        return $this->hasMany(Pengembalian::class, 'id_user');
+    }
+
+    public function perawatans()
+    {
+        return $this->hasMany(Perawatan::class, 'id_user');
     }
 }

@@ -83,11 +83,6 @@ class PembayaranService
         throw new \InvalidArgumentException('Metode pembayaran tidak valid.');
     }
 
-    /**
-     * Info pembayaran denda untuk modal Bayar di menu pengembalian.
-     *
-     * @return array{pengembalian: array<string, mixed>, piutang: array<string, mixed>|null, pembayaran: ?Pembayaran}
-     */
     public function getDendaPaymentInfo(int $pengembalianId, bool $syncMidtrans = false): array
     {
         $pengembalian = Pengembalian::with(['sewa.customer', 'dendas'])->findOrFail($pengembalianId);
@@ -247,12 +242,6 @@ class PembayaranService
         ]);
     }
 
-    /**
-     * Terapkan pelunasan denda: piutang lunas, pengembalian Lunas,
-     * pemasukan kategori Pembayaran Denda, dan saldo rekening.
-     *
-     * Dipanggil di dalam transaksi database oleh pemanggil.
-     */
     private function terapkanPelunasanDenda(Pembayaran $pembayaran, Pengembalian $pengembalian, string $tglPemasukan): void
     {
         $piutang = Piutang::where('id_pengembalian', $pengembalian->id)->first();
@@ -298,9 +287,6 @@ class PembayaranService
         }
     }
 
-    /**
-     * Selesaikan pembayaran denda manual (cash/transfer terkonfirmasi atau QRIS simulate).
-     */
     private function selesaikanDenda(Pembayaran $pembayaran): Pembayaran
     {
         return DB::transaction(function () use ($pembayaran) {
@@ -323,9 +309,6 @@ class PembayaranService
         });
     }
 
-    /**
-     * Batalkan sewa yang berasal dari web dan kembalikan stoknya jika pembayaran kadaluwarsa/batal.
-     */
     public function batalkanSewaWebExpired(Sewa $sewa): bool
     {
         if ($sewa->asal_pesanan !== Sewa::ASAL_WEB || $sewa->status_pembayaran === Sewa::BAYAR_CONFIRMED) {
@@ -580,11 +563,6 @@ class PembayaranService
         });
     }
 
-    /**
-     * Terapkan notifikasi Midtrans untuk pembayaran denda.
-     *
-     * @return array{status: string}
-     */
     private function webhookDenda(Pembayaran $pembayaran, string $transactionStatus, ?string $fraudStatus, ?string $settlementTime): array
     {
         $pembayaran->update([

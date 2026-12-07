@@ -123,7 +123,6 @@ class PengadaanBarangController extends Controller
 
         DB::beginTransaction();
         try {
-
             foreach ($pengadaan->details as $detailLama) {
                 $this->stok->batalkanMasuk($detailLama->id_barang, (int) $detailLama->jumlah, [
                     'id_pengadaan_barang_detail' => $detailLama->id,
@@ -196,13 +195,15 @@ class PengadaanBarangController extends Controller
 
     private function validasi(Request $request): void
     {
-        $request->validate([
+        $rules = [
             'tgl_pengadaan' => 'required|date',
             'keterangan' => 'nullable|string|max:255',
             'details' => 'required|array|min:1',
             'details.*.id_barang' => 'required|string|exists:barang,id',
             'details.*.jumlah' => 'required|integer|min:1',
-        ], [
+        ];
+
+        $messages = [
             'tgl_pengadaan.required' => 'Tanggal pengadaan wajib diisi.',
             'tgl_pengadaan.date' => 'Tanggal pengadaan tidak valid.',
             'details.required' => 'Minimal harus ada 1 item barang.',
@@ -213,6 +214,8 @@ class PengadaanBarangController extends Controller
             'details.*.jumlah.required' => 'Jumlah wajib diisi.',
             'details.*.jumlah.integer' => 'Jumlah harus berupa angka.',
             'details.*.jumlah.min' => 'Jumlah minimal 1.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
     }
 }

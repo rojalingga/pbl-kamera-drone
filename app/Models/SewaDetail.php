@@ -29,4 +29,14 @@ class SewaDetail extends Model
     {
         return $this->hasMany(PengembalianDetail::class, 'id_sewa_detail');
     }
+
+    public function dendaPengembalians()
+    {
+        return $this->hasMany(DendaPengembalian::class, 'id_sewa_detail');
+    }
+
+    public function riwayatStoks()
+    {
+        return $this->hasMany(RiwayatStok::class, 'id_sewa_detail');
+    }
 }

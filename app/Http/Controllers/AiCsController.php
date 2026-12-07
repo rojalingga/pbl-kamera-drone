@@ -12,49 +12,39 @@ class AiCsController extends Controller
 {
     public function __construct(private GeminiService $gemini) {}
 
-    /**
-     * Endpoint chat untuk Admin CMS (bisa tanya seluruh sistem: transaksi, keuangan, laporan, inventori, stok).
-     */
     public function chatAdmin(Request $request): JsonResponse
     {
         return $this->processChat($request, 'admin');
     }
 
-    /**
-     * Endpoint chat untuk publik (landing page, katalog, dll — hanya seputar kamera, drone, ketersediaan sewa).
-     */
     public function chatPublic(Request $request): JsonResponse
     {
         return $this->processChat($request, 'public');
     }
 
-    /**
-     * Alias backward compatibility untuk route lama.
-     */
     public function chat(Request $request): JsonResponse
     {
         return $this->chatAdmin($request);
     }
 
-    /**
-     * Proses pesan chat dengan rate limiter dan validasi sesuai scope.
-     *
-     * @param  'admin'|'public'  $scope
-     */
     private function processChat(Request $request, string $scope): JsonResponse
     {
-        $request->validate([
+        $rules = [
             'message' => ['required', 'string', 'max:1000'],
             'history' => ['nullable', 'array', 'max:30'],
             'history.*.role' => ['required', 'string', 'in:user,model'],
             'history.*.parts' => ['required', 'array'],
             'history.*.parts.*.text' => ['required', 'string', 'max:50000'],
-        ], [
+        ];
+
+        $messages = [
             'message.required' => 'Pesan tidak boleh kosong.',
             'message.max' => 'Pesan terlalu panjang (maksimal 1000 karakter).',
             'history.max' => 'Riwayat percakapan terlalu panjang.',
             'history.*.parts.*.text.max' => 'Riwayat pesan melebihi batas karakter.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         if ($scope === 'admin') {
             if (! auth()->check()) {
@@ -85,10 +75,8 @@ class AiCsController extends Controller
         RateLimiter::hit($rateLimitKey, decaySeconds: 60);
 
         try {
-            /** @var array<int, array{role: string, parts: array<int, array{text: string}>}> $history */
             $history = $request->input('history', []);
 
-            // Sanitasi history — hanya ambil role & text yang valid
             $sanitizedHistory = collect($history)
                 ->map(fn ($item) => [
                     'role' => $item['role'],

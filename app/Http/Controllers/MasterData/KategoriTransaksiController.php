@@ -56,14 +56,18 @@ class KategoriTransaksiController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $rules = [
             'kategori' => 'required|string|max:100',
             'jenis' => 'required|string|max:50|in:Pemasukan,Pengeluaran',
-        ], [
+        ];
+
+        $messages = [
             'kategori.required' => 'Kategori wajib diisi.',
             'jenis.required' => 'Jenis wajib diisi.',
             'jenis.in' => 'Jenis harus Pemasukan atau Pengeluaran.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         DB::beginTransaction();
         try {
@@ -84,13 +88,17 @@ class KategoriTransaksiController extends Controller
     {
         $data = KategoriTransaksi::findOrFail($id);
 
-        $request->validate([
+        $rules = [
             'kategori' => 'required|string|max:100',
             'jenis' => 'required|string|max:50|in:Pemasukan,Pengeluaran',
-        ], [
+        ];
+
+        $messages = [
             'kategori.required' => 'Kategori wajib diisi.',
             'jenis.required' => 'Jenis wajib diisi.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         DB::beginTransaction();
         try {

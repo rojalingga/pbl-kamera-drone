@@ -177,7 +177,23 @@ class SewaController extends Controller
         DB::beginTransaction();
         try {
             if ($sewa->status_pembayaran !== Sewa::BAYAR_PENDING) {
-                return $this->perbaruiHanyaJaminan($sewa, $request);
+                $dbJaminan = [];
+
+                if ($request->hasFile('foto_jaminan')) {
+                    if (! empty($sewa->foto_jaminan)) {
+                        $this->storage->delete($sewa->foto_jaminan, 'jaminan');
+                    }
+
+                    $dbJaminan['foto_jaminan'] = $this->simpanJaminan($request);
+                }
+
+                if ($dbJaminan !== []) {
+                    $sewa->update($dbJaminan);
+                }
+
+                DB::commit();
+
+                return response()->json(['status' => 'success', 'id' => $sewa->id]);
             }
 
             $db = [
@@ -196,7 +212,54 @@ class SewaController extends Controller
 
             $sewa->update($db);
 
-            $this->sinkronDetail($sewa, $request->items);
+            $incomingIds = collect($request->items)->pluck('id')->filter()->unique()->values();
+
+            foreach ($request->items as $item) {
+                $detail = isset($item['id'])
+                    ? SewaDetail::where('id_sewa', $sewa->id)->where('id', $item['id'])->first()
+                    : null;
+
+                if ($detail) {
+                    $idBarangLama = $detail->id_barang;
+                    $idBarangBaru = $item['id_barang'];
+                    $qtyLama = (int) $detail->qty;
+                    $qtyBaru = (int) $item['qty'];
+
+                    if ($idBarangLama !== $idBarangBaru) {
+                        $this->ubahStok($idBarangLama, $qtyLama, 'Masuk', ['id_sewa_detail' => $detail->id]);
+                        $this->ubahStok($idBarangBaru, $qtyBaru, 'Keluar', ['id_sewa_detail' => $detail->id]);
+                    } elseif ($qtyLama !== $qtyBaru) {
+                        $selisih = $qtyBaru - $qtyLama;
+                        $this->ubahStok($idBarangBaru, abs($selisih), $selisih > 0 ? 'Keluar' : 'Masuk', ['id_sewa_detail' => $detail->id]);
+                    }
+
+                    $detail->update([
+                        'id_barang' => $idBarangBaru,
+                        'harga_sewa_satuan' => $item['harga_sewa_satuan'],
+                        'qty' => $qtyBaru,
+                    ]);
+
+                    continue;
+                }
+
+                $detailBaru = SewaDetail::create([
+                    'id_sewa' => $sewa->id,
+                    'id_barang' => $item['id_barang'],
+                    'harga_sewa_satuan' => $item['harga_sewa_satuan'],
+                    'qty' => $item['qty'],
+                ]);
+
+                $this->ubahStok($item['id_barang'], (int) $item['qty'], 'Keluar', ['id_sewa_detail' => $detailBaru->id]);
+            }
+
+            $detailDihapus = SewaDetail::where('id_sewa', $sewa->id)
+                ->when($incomingIds->isNotEmpty(), fn ($query) => $query->whereNotIn('id', $incomingIds))
+                ->get();
+
+            foreach ($detailDihapus as $detail) {
+                $this->ubahStok($detail->id_barang, (int) $detail->qty, 'Masuk', ['id_sewa_detail' => $detail->id]);
+                $detail->delete();
+            }
 
             $sewa->update([
                 'total_biaya' => $this->hitungTotal($request->items, $request->tgl_sewa, $request->tgl_akhir_sewa),
@@ -265,7 +328,7 @@ class SewaController extends Controller
 
     private function validasiSewa(Request $request, bool $isUpdate = false): void
     {
-        $request->validate([
+        $rules = [
             'tgl_sewa' => 'required|date',
             'tgl_akhir_sewa' => 'required|date|after:tgl_sewa',
             'id_customer' => 'required|string|exists:customer,id',
@@ -275,7 +338,9 @@ class SewaController extends Controller
             'items.*.id_barang' => 'required|string|exists:barang,id',
             'items.*.harga_sewa_satuan' => 'required|numeric|min:0',
             'items.*.qty' => 'required|integer|min:1',
-        ], [
+        ];
+
+        $messages = [
             'tgl_sewa.required' => 'Tanggal sewa wajib diisi.',
             'tgl_akhir_sewa.required' => 'Tanggal akhir sewa wajib diisi.',
             'tgl_akhir_sewa.after' => 'Tanggal akhir sewa harus setelah tanggal sewa.',
@@ -287,7 +352,9 @@ class SewaController extends Controller
             'items.*.harga_sewa_satuan.required' => 'Harga sewa satuan wajib diisi.',
             'items.*.qty.required' => 'Qty wajib diisi.',
             'items.*.qty.min' => 'Qty minimal 1.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
     }
 
     private function jumlahHari(string $tglSewa, string $tglAkhir): int
@@ -313,91 +380,6 @@ class SewaController extends Controller
         return $this->storage->upload($request->file('foto_jaminan'), 'jaminan');
     }
 
-    /**
-     * Untuk sewa yang sudah dibayar, satu-satunya perubahan yang diizinkan
-     * adalah foto jaminan. Tanggal, customer, dan detail barang dikunci.
-     */
-    private function perbaruiHanyaJaminan(Sewa $sewa, Request $request): JsonResponse
-    {
-        $db = [];
-
-        if ($request->hasFile('foto_jaminan')) {
-            if (! empty($sewa->foto_jaminan)) {
-                $this->storage->delete($sewa->foto_jaminan, 'jaminan');
-            }
-
-            $db['foto_jaminan'] = $this->simpanJaminan($request);
-        }
-
-        if ($db !== []) {
-            $sewa->update($db);
-        }
-
-        DB::commit();
-
-        return response()->json(['status' => 'success', 'id' => $sewa->id]);
-    }
-
-    private function sinkronDetail(Sewa $sewa, array $items): void
-    {
-        $incomingIds = collect($items)->pluck('id')->filter()->unique()->values();
-
-        foreach ($items as $item) {
-            $detail = isset($item['id'])
-                ? SewaDetail::where('id_sewa', $sewa->id)->where('id', $item['id'])->first()
-                : null;
-
-            if ($detail) {
-                $idBarangLama = $detail->id_barang;
-                $idBarangBaru = $item['id_barang'];
-                $qtyLama = (int) $detail->qty;
-                $qtyBaru = (int) $item['qty'];
-
-                if ($idBarangLama !== $idBarangBaru) {
-                    $this->ubahStok($idBarangLama, $qtyLama, 'Masuk', ['id_sewa_detail' => $detail->id]);
-                    $this->ubahStok($idBarangBaru, $qtyBaru, 'Keluar', ['id_sewa_detail' => $detail->id]);
-                } elseif ($qtyLama !== $qtyBaru) {
-                    $selisih = $qtyBaru - $qtyLama;
-                    $this->ubahStok($idBarangBaru, abs($selisih), $selisih > 0 ? 'Keluar' : 'Masuk', ['id_sewa_detail' => $detail->id]);
-                }
-
-                $detail->update([
-                    'id_barang' => $idBarangBaru,
-                    'harga_sewa_satuan' => $item['harga_sewa_satuan'],
-                    'qty' => $qtyBaru,
-                ]);
-
-                continue;
-            }
-
-            $detailBaru = SewaDetail::create([
-                'id_sewa' => $sewa->id,
-                'id_barang' => $item['id_barang'],
-                'harga_sewa_satuan' => $item['harga_sewa_satuan'],
-                'qty' => $item['qty'],
-            ]);
-
-            $this->ubahStok($item['id_barang'], (int) $item['qty'], 'Keluar', ['id_sewa_detail' => $detailBaru->id]);
-        }
-
-        $detailDihapus = SewaDetail::where('id_sewa', $sewa->id)
-            ->when($incomingIds->isNotEmpty(), fn ($query) => $query->whereNotIn('id', $incomingIds))
-            ->get();
-
-        foreach ($detailDihapus as $detail) {
-            $this->ubahStok($detail->id_barang, (int) $detail->qty, 'Masuk', ['id_sewa_detail' => $detail->id]);
-            $detail->delete();
-        }
-    }
-
-    /**
-     * Ubah kegagalan stok menjadi error validasi per baris item.
-     *
-     * Baliknya memakai struktur `errors.items.{index}.id_barang` supaya frontend
-     * bisa menampilkannya di bawah select barang, sama seperti error validasi lain.
-     *
-     * @param  array<int, array<string, mixed>>  $items
-     */
     private function responsStokHabis(StokTidakCukupException $e, array $items): JsonResponse
     {
         $pesan = $e->getMessage();

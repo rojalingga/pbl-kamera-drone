@@ -41,13 +41,15 @@ class CustomerBookingController extends Controller
             ], 401);
         }
 
-        $request->validate([
+        $rules = [
             'id_barang' => 'required|string|exists:barang,id',
             'qty' => 'required|integer|min:1',
             'tgl_sewa' => 'required|date|after_or_equal:today',
             'tgl_akhir_sewa' => 'required|date|after:tgl_sewa',
             'foto_jaminan' => 'nullable|file|mimes:jpeg,png,jpg,webp|max:5120',
-        ], [
+        ];
+
+        $messages = [
             'id_barang.required' => 'Barang yang ingin disewa wajib dipilih.',
             'id_barang.exists' => 'Barang tidak ditemukan dalam sistem.',
             'qty.required' => 'Jumlah unit sewa wajib diisi.',
@@ -59,7 +61,9 @@ class CustomerBookingController extends Controller
             'foto_jaminan.file' => 'Foto jaminan harus berupa file dokumen/gambar.',
             'foto_jaminan.mimes' => 'Format foto jaminan harus jpeg, png, jpg, atau webp.',
             'foto_jaminan.max' => 'Ukuran file jaminan maksimal 5MB.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         $barang = Barang::findOrFail($request->id_barang);
         $qty = (int) $request->qty;
@@ -77,7 +81,6 @@ class CustomerBookingController extends Controller
         $jumlahHari = max(1, (int) Carbon::parse($request->tgl_sewa)->diffInDays(Carbon::parse($request->tgl_akhir_sewa)));
         $totalBiaya = (int) ($barang->harga_sewa * $qty * $jumlahHari);
 
-        // Upload foto jaminan jika ada
         $filenameJaminan = '';
         if ($request->hasFile('foto_jaminan')) {
             $filenameJaminan = $this->storage->upload($request->file('foto_jaminan'), 'jaminan');

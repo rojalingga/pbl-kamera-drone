@@ -11,12 +11,6 @@ use Illuminate\Support\Carbon;
 
 class NotificationController extends Controller
 {
-    /**
-     * Ambil seluruh notifikasi aktif untuk admin / owner.
-     * 1. Pengembalian telat (sewa yang sudah lewat tgl_akhir_sewa dan belum ada pengembalian).
-     * 2. Pembelian unit yang butuh persetujuan owner (is_owner_acc = Pending).
-     * 3. Perawatan barang yang butuh persetujuan owner (is_owner_acc = Pending).
-     */
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -25,7 +19,6 @@ class NotificationController extends Controller
 
         $hariIni = Carbon::now()->startOfDay();
 
-        // 1. Pengembalian telat (hanya untuk Admin & Owner)
         $notifPengembalian = collect();
         if (! $isTeknisi) {
             $sewaTelats = Sewa::with('customer')
@@ -52,7 +45,6 @@ class NotificationController extends Controller
             });
         }
 
-        // 2. Pembelian unit butuh persetujuan owner (hanya untuk Admin & Owner)
         $notifPembelian = collect();
         if (! $isTeknisi) {
             $pembelianPending = PembelianUnit::with('details.barang')
@@ -77,7 +69,6 @@ class NotificationController extends Controller
             });
         }
 
-        // 3. Perawatan barang butuh persetujuan owner (is_owner_acc = Pending)
         $perawatanPending = Perawatan::with('details.barang')
             ->where('is_owner_acc', Perawatan::STATUS_PENDING)
             ->orderByDesc('id')

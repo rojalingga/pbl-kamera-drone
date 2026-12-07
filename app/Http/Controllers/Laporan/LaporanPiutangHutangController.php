@@ -53,7 +53,19 @@ class LaporanPiutangHutangController extends Controller
     {
         [$kepala, $baris] = $this->barisLaporan($request);
 
-        return $this->ekspor->pdf('laporan-piutang', 'Laporan Piutang', $kepala, $baris, $this->subjudul($request));
+        $bagian = [];
+
+        if ($request->filled('status')) {
+            $bagian[] = 'Status: '.($request->status === 'lunas' ? 'Lunas' : 'Belum Lunas');
+        }
+
+        if ($request->filled('tanggal_akhir')) {
+            $bagian[] = 'Sampai: '.$request->tanggal_akhir;
+        }
+
+        $subjudul = $bagian === [] ? null : implode(' | ', $bagian);
+
+        return $this->ekspor->pdf('laporan-piutang', 'Laporan Piutang', $kepala, $baris, $subjudul);
     }
 
     private function barisLaporan(Request $request): array
@@ -78,20 +90,5 @@ class LaporanPiutangHutangController extends Controller
         ])->all();
 
         return [$kepala, $baris];
-    }
-
-    private function subjudul(Request $request): ?string
-    {
-        $bagian = [];
-
-        if ($request->filled('status')) {
-            $bagian[] = 'Status: '.($request->status === 'lunas' ? 'Lunas' : 'Belum Lunas');
-        }
-
-        if ($request->filled('tanggal_akhir')) {
-            $bagian[] = 'Sampai: '.$request->tanggal_akhir;
-        }
-
-        return $bagian === [] ? null : implode(' | ', $bagian);
     }
 }

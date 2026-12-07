@@ -31,12 +31,16 @@ class PembayaranController extends Controller
 
     public function store(Request $request, string $sewaId): JsonResponse
     {
-        $validated = $request->validate([
+        $rules = [
             'metode_pembayaran' => 'required|in:qris,cash,transfer',
-        ], [
+        ];
+
+        $messages = [
             'metode_pembayaran.required' => 'Metode pembayaran wajib dipilih.',
             'metode_pembayaran.in' => 'Metode pembayaran yang dipilih tidak valid.',
-        ]);
+        ];
+
+        $validated = $request->validate($rules, $messages);
 
         try {
             $pembayaran = $this->pembayaranService->initiatePayment($sewaId, $validated['metode_pembayaran']);
@@ -79,12 +83,16 @@ class PembayaranController extends Controller
 
     public function storeDenda(Request $request, int $id): JsonResponse
     {
-        $validated = $request->validate([
+        $rules = [
             'metode_pembayaran' => 'required|in:qris,cash,transfer',
-        ], [
+        ];
+
+        $messages = [
             'metode_pembayaran.required' => 'Metode pembayaran wajib dipilih.',
             'metode_pembayaran.in' => 'Metode pembayaran yang dipilih tidak valid.',
-        ]);
+        ];
+
+        $validated = $request->validate($rules, $messages);
 
         try {
             $pembayaran = $this->pembayaranService->initiateDendaPayment($id, $validated['metode_pembayaran']);

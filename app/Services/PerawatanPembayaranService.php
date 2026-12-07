@@ -10,22 +10,12 @@ use Illuminate\Support\Carbon;
 
 class PerawatanPembayaranService
 {
-    /** Metode bayar yang didukung: Kas Kantor (tunai) atau Transfer Bank. */
     public const METODE_KAS = 'cash';
 
     public const METODE_TRANSFER = 'transfer';
 
     public function __construct(private RiwayatSaldoService $saldo, private NomorDokumenService $nomor) {}
 
-    /**
-     * Catat pembayaran perawatan: buat pengeluaran kategori Perawatan lalu potong
-     * saldo rekening sesuai metode bayar. Perawatan tidak punya record di tabel
-     * pembayaran, jadi relasinya hanya lewat pengeluaran dan riwayat saldo.
-     *
-     * Dipanggil di dalam transaksi database oleh pemanggil.
-     *
-     * @return array{perawatan: Perawatan, pengeluaran: Pengeluaran}
-     */
     public function bayar(Perawatan $perawatan, string $metode, ?string $tanggal = null): array
     {
         $nominal = (int) ($perawatan->total_biaya_perawatan ?? 0);
@@ -68,13 +58,6 @@ class PerawatanPembayaranService
         return ['perawatan' => $perawatan, 'pengeluaran' => $pengeluaran];
     }
 
-    /**
-     * Batalkan pembayaran perawatan: hapus pengeluaran milik perawatan ini lalu
-     * kembalikan saldo rekening. Dipakai saat maintenance dihapus atau
-     * detailnya diubah sehingga pembayaran lama tidak lagi valid.
-     *
-     * Dipanggil di dalam transaksi database oleh pemanggil.
-     */
     public function batalkan(Perawatan $perawatan): void
     {
         foreach (Pengeluaran::where('id_perawatan', $perawatan->id)->get() as $pengeluaran) {

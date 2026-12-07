@@ -35,4 +35,9 @@ class Pembayaran extends Model
     {
         return $this->belongsTo(Sewa::class, 'id_sewa');
     }
+
+    public function pemasukans()
+    {
+        return $this->hasMany(Pemasukan::class, 'id_pembayaran');
+    }
 }

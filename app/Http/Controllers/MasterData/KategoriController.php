@@ -56,12 +56,16 @@ class KategoriController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $rules = [
             'kategori' => 'required|string|max:100',
-        ], [
+        ];
+
+        $messages = [
             'kategori.required' => 'Kategori wajib diisi.',
             'kategori.max' => 'Kategori maksimal 100 karakter.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         DB::beginTransaction();
         try {
@@ -82,12 +86,16 @@ class KategoriController extends Controller
     {
         $data = Kategori::findOrFail($id);
 
-        $request->validate([
+        $rules = [
             'kategori' => 'required|string|max:100',
-        ], [
+        ];
+
+        $messages = [
             'kategori.required' => 'Kategori wajib diisi.',
             'kategori.max' => 'Kategori maksimal 100 karakter.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         DB::beginTransaction();
         try {

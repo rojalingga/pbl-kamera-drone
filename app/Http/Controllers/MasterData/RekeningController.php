@@ -50,16 +50,20 @@ class RekeningController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $rules = [
             'nama_rek' => 'required|string|max:100',
             'no_rek' => 'nullable|string|max:100',
             'pemilik_rek' => 'nullable|string|max:100',
-        ], [
+        ];
+
+        $messages = [
             'nama_rek.required' => 'Nama rekening wajib diisi.',
             'nama_rek.max' => 'Nama rekening maksimal 100 karakter.',
             'no_rek.max' => 'Nomor rekening maksimal 100 karakter.',
             'pemilik_rek.max' => 'Pemilik rekening maksimal 100 karakter.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         DB::beginTransaction();
         try {
@@ -85,16 +89,20 @@ class RekeningController extends Controller
     {
         $data = Rekening::findOrFail($id);
 
-        $request->validate([
+        $rules = [
             'nama_rek' => 'required|string|max:100',
             'no_rek' => 'nullable|string|max:100',
             'pemilik_rek' => 'nullable|string|max:100',
-        ], [
+        ];
+
+        $messages = [
             'nama_rek.required' => 'Nama rekening wajib diisi.',
             'nama_rek.max' => 'Nama rekening maksimal 100 karakter.',
             'no_rek.max' => 'Nomor rekening maksimal 100 karakter.',
             'pemilik_rek.max' => 'Pemilik rekening maksimal 100 karakter.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         DB::beginTransaction();
         try {

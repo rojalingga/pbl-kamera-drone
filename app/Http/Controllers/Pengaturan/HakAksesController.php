@@ -53,42 +53,49 @@ class HakAksesController extends Controller
         return Inertia::render('Admin/Pengaturan/HakAkses/Index', compact('users', 'permissions'));
     }
 
-    private function generateHakAkses($id)
-    {
-        $user = User::find($id);
-
-        if (! $user) {
-            return;
-        }
-
-        $existingMenu = HakAkses::where('id_user', $user->id)->pluck('id_menu')->toArray();
-        $missingMenus = Menu::whereNotIn('id', $existingMenu)->get();
-
-        foreach ($missingMenus as $menu) {
-            HakAkses::create([
-                'id_user' => $user->id,
-                'id_menu' => $menu->id,
-                'lihat' => 1,
-                'tambah' => 0,
-                'edit' => 0,
-                'hapus' => 0,
-            ]);
-        }
-    }
-
     public function getHakAkses(Request $request)
     {
         if (! $request->has('id_user') || empty($request->id_user)) {
             return response()->json(['data' => []]);
         }
 
-        $this->generateHakAkses($request->id_user);
+        $user = User::find($request->id_user);
+
+        if ($user) {
+            $existingMenu = HakAkses::where('id_user', $user->id)->pluck('id_menu')->toArray();
+            $missingMenus = Menu::whereNotIn('id', $existingMenu)->get();
+
+            foreach ($missingMenus as $menu) {
+                HakAkses::create([
+                    'id_user' => $user->id,
+                    'id_menu' => $menu->id,
+                    'lihat' => 1,
+                    'tambah' => 0,
+                    'edit' => 0,
+                    'hapus' => 0,
+                ]);
+            }
+        }
 
         $hakAkses = HakAkses::with('menu')
             ->where('id_user', $request->id_user)
             ->get();
 
-        $sorted = $this->sortMenu($hakAkses);
+        $sorted = collect();
+
+        $induk = $hakAkses->filter(fn ($row) => $row->menu && $row->menu->id_parent == 0)
+            ->sortBy(fn ($row) => $row->menu->urutan ?? 0);
+
+        foreach ($induk as $indukItem) {
+            $sorted->push($indukItem);
+
+            $anak = $hakAkses->filter(fn ($row) => $row->menu && $row->menu->id_parent == $indukItem->id_menu)
+                ->sortBy(fn ($row) => $row->menu->urutan ?? 0);
+
+            foreach ($anak as $anakItem) {
+                $sorted->push($anakItem);
+            }
+        }
 
         return DataTables::of($sorted)->escapeColumns([])
             ->addIndexColumn()
@@ -157,26 +164,5 @@ class HakAksesController extends Controller
             'message' => 'Hak Akses telah diperbarui.',
             'menus_changed' => $menusBerubah,
         ]);
-    }
-
-    private function sortMenu($hakAkses)
-    {
-        $sorted = collect();
-
-        $induk = $hakAkses->filter(fn ($row) => $row->menu && $row->menu->id_parent == 0)
-            ->sortBy(fn ($row) => $row->menu->urutan ?? 0);
-
-        foreach ($induk as $indukItem) {
-            $sorted->push($indukItem);
-
-            $anak = $hakAkses->filter(fn ($row) => $row->menu && $row->menu->id_parent == $indukItem->id_menu)
-                ->sortBy(fn ($row) => $row->menu->urutan ?? 0);
-
-            foreach ($anak as $anakItem) {
-                $sorted->push($anakItem);
-            }
-        }
-
-        return $sorted;
     }
 }

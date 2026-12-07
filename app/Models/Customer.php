@@ -9,7 +9,6 @@ class Customer extends Authenticatable
 {
     use HasUuids;
 
-    /** Format nomor HP yang diterima: 08xxxxxxxxxx (10-13 digit). */
     public const POLA_NO_HP = '/^08[1-9][0-9]{7,10}$/';
 
     protected $table = 'customer';
@@ -32,11 +31,6 @@ class Customer extends Authenticatable
         ];
     }
 
-    /**
-     * Normalisasi nomor HP ke format 08xxxxxxxxxx.
-     *
-     * Menerima input dengan spasi, tanda hubung, prefix +62/62, maupun tanpa 0 di depan.
-     */
     public static function normalisasiNoHp(mixed $noHp): string
     {
         $digit = preg_replace('/\D/', '', is_string($noHp) ? $noHp : '');
@@ -58,5 +52,10 @@ class Customer extends Authenticatable
     public function sewas()
     {
         return $this->hasMany(Sewa::class, 'id_customer');
+    }
+
+    public function keranjangs()
+    {
+        return $this->hasMany(Keranjang::class, 'id_customer');
     }
 }

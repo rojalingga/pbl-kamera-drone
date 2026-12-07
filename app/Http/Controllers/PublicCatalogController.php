@@ -5,9 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Barang;
 use App\Models\Kategori;
 use App\Models\Merk;
-use Illuminate\Database\Query\Builder;
+use App\Models\SewaDetail;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -61,7 +60,13 @@ class PublicCatalogController extends Controller
         }
 
         $query = Barang::select('barang.*')
-            ->selectSub($this->jumlahTersewaSubquery(), 'jumlah_terewa')
+            ->selectSub(
+                SewaDetail::query()
+                    ->selectRaw('COALESCE(SUM(sewa_detail.qty), 0)')
+                    ->join('sewa', 'sewa.id', '=', 'sewa_detail.id_sewa')
+                    ->whereColumn('sewa_detail.id_barang', 'barang.id'),
+                'jumlah_terewa'
+            )
             ->with(['kategori', 'merk', 'fotos']);
 
         if ($request->filled('search')) {
@@ -94,7 +99,6 @@ class PublicCatalogController extends Controller
             $query->where('harga_sewa', '<=', (float) $request->max_price);
         }
 
-        // Sorting
         $sort = $request->input('sort', 'terbaru');
         match ($sort) {
             'harga_rendah' => $query->orderBy('harga_sewa', 'asc'),
@@ -133,18 +137,6 @@ class PublicCatalogController extends Controller
                 'sort' => $sort,
             ],
         ]);
-    }
-
-    /**
-     * Subquery total unit yang pernah disewa per barang, dipakai untuk
-     * mengurutkan unit paling laris di katalog publik.
-     */
-    private function jumlahTersewaSubquery(): Builder
-    {
-        return DB::table('sewa_detail')
-            ->selectRaw('COALESCE(SUM(sewa_detail.qty), 0)')
-            ->join('sewa', 'sewa.id', '=', 'sewa_detail.id_sewa')
-            ->whereColumn('sewa_detail.id_barang', 'barang.id');
     }
 
     public function show(string $id): Response

@@ -48,14 +48,16 @@ class PenggunaController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $rules = [
             'nama_lengkap' => 'required|string|max:150',
             'username' => 'required|unique:users,username',
             'password' => 'required|min:5',
             'id_role' => 'required|integer|exists:roles,id',
             'status' => 'required|integer',
             'foto' => 'nullable|file|mimes:jpeg,png,jpg',
-        ], [
+        ];
+
+        $messages = [
             'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
             'username.required' => 'Username wajib diisi.',
             'username.unique' => 'Username sudah digunakan.',
@@ -64,7 +66,9 @@ class PenggunaController extends Controller
             'id_role.required' => 'Role wajib dipilih.',
             'status.required' => 'Status harus dipilih.',
             'foto.mimes' => 'Foto harus berformat jpeg, png, atau jpg.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         DB::beginTransaction();
         try {
@@ -114,14 +118,16 @@ class PenggunaController extends Controller
     {
         $data = User::findOrFail($id);
 
-        $request->validate([
+        $rules = [
             'nama_lengkap' => 'required|string|max:150',
             'username' => 'required|unique:users,username,'.$data->id.',id',
             'password' => 'nullable|min:5',
             'id_role' => 'required|integer|exists:roles,id',
             'status' => 'required|integer',
             'foto' => 'nullable|file|mimes:jpeg,png,jpg',
-        ], [
+        ];
+
+        $messages = [
             'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
             'username.required' => 'Username wajib diisi.',
             'username.unique' => 'Username sudah digunakan.',
@@ -129,7 +135,9 @@ class PenggunaController extends Controller
             'id_role.required' => 'Role wajib dipilih.',
             'status.required' => 'Status harus dipilih.',
             'foto.mimes' => 'Foto harus berformat jpeg, png, atau jpg.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         DB::beginTransaction();
         try {

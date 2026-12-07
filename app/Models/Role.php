@@ -22,4 +22,9 @@ class Role extends Model
         return $this->belongsToMany(Menu::class, 'role_user', 'id_role', 'id_menu')
             ->withPivot(['lihat', 'tambah', 'edit', 'hapus']);
     }
+
+    public function roleUsers()
+    {
+        return $this->hasMany(RoleUser::class, 'id_role');
+    }
 }

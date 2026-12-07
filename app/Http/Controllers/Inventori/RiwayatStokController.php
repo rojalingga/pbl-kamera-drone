@@ -32,50 +32,45 @@ class RiwayatStokController extends Controller
 
     public function data(Request $request)
     {
-        $request->validate([
+        $rules = [
             'id_barang' => 'required|string|exists:barang,id',
-        ], [
+        ];
+
+        $messages = [
             'id_barang.required' => 'Barang wajib dipilih.',
             'id_barang.exists' => 'Barang tidak valid.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         $data = RiwayatStok::where('id_barang', $request->id_barang)
             ->orderByDesc('id')
             ->get()
-            ->map(fn ($row) => [
-                'id' => $row->id,
-                'tanggal' => $row->tanggal ? Carbon::parse($row->tanggal)->locale('id')->translatedFormat('j F Y') : ($row->created_at ? Carbon::parse($row->created_at)->locale('id')->translatedFormat('j F Y H:i') : '-'),
-                'jenis' => $row->jenis,
-                'sumber' => $this->sumberLabel($row),
-                'jumlah' => $row->jumlah,
-                'stok' => $row->stok,
-            ]);
+            ->map(function ($row) {
+                if (! empty($row->id_pengadaan_barang_detail)) {
+                    $sumber = 'Pengadaan Barang';
+                } elseif (! empty($row->id_sewa_detail)) {
+                    $sumber = 'Sewa';
+                } elseif (! empty($row->id_pengembalian_detail)) {
+                    $sumber = 'Pengembalian';
+                } elseif (! empty($row->id_perawatan_detail)) {
+                    $sumber = 'Perawatan';
+                } elseif (! empty($row->id_pembelian_unit_detail)) {
+                    $sumber = 'Pembelian Unit';
+                } else {
+                    $sumber = '-';
+                }
+
+                return [
+                    'id' => $row->id,
+                    'tanggal' => $row->tanggal ? Carbon::parse($row->tanggal)->locale('id')->translatedFormat('j F Y') : ($row->created_at ? Carbon::parse($row->created_at)->locale('id')->translatedFormat('j F Y H:i') : '-'),
+                    'jenis' => $row->jenis,
+                    'sumber' => $sumber,
+                    'jumlah' => $row->jumlah,
+                    'stok' => $row->stok,
+                ];
+            });
 
         return response()->json(['status' => 'success', 'data' => $data]);
-    }
-
-    private function sumberLabel(RiwayatStok $riwayat): string
-    {
-        if (! empty($riwayat->id_pengadaan_barang_detail)) {
-            return 'Pengadaan Barang';
-        }
-
-        if (! empty($riwayat->id_sewa_detail)) {
-            return 'Sewa';
-        }
-
-        if (! empty($riwayat->id_pengembalian_detail)) {
-            return 'Pengembalian';
-        }
-
-        if (! empty($riwayat->id_perawatan_detail)) {
-            return 'Perawatan';
-        }
-
-        if (! empty($riwayat->id_pembelian_unit_detail)) {
-            return 'Pembelian Unit';
-        }
-
-        return '-';
     }
 }

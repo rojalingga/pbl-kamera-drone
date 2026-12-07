@@ -6,10 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class PerawatanDetail extends Model
 {
-    /** Status item sedang dikerjakan teknisi. */
     public const STATUS_PERAWATAN = 'Perawatan';
 
-    /** Status item selesai dan sudah kembali ke stok. */
     public const STATUS_SELESAI = 'Selesai';
 
     protected $table = 'perawatan_detail';

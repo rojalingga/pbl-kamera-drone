@@ -45,4 +45,9 @@ class Pengembalian extends Model
     {
         return $this->hasMany(Pemasukan::class, 'id_pengembalian');
     }
+
+    public function pembayarans()
+    {
+        return $this->hasMany(Pembayaran::class, 'id_pengembalian');
+    }
 }

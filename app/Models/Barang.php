@@ -50,4 +50,19 @@ class Barang extends Model
     {
         return $this->hasMany(Keranjang::class, 'id_barang');
     }
+
+    public function pengadaanDetails()
+    {
+        return $this->hasMany(PengadaanBarangDetail::class, 'id_barang');
+    }
+
+    public function pembelianUnitDetails()
+    {
+        return $this->hasMany(PembelianUnitDetail::class, 'id_barang');
+    }
+
+    public function perawatanDetails()
+    {
+        return $this->hasMany(PerawatanDetail::class, 'id_barang');
+    }
 }

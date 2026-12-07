@@ -19,9 +19,6 @@ class RoleUser extends Model
         'hapus',
     ];
 
-    /**
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [

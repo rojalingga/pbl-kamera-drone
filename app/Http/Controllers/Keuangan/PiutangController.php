@@ -58,16 +58,20 @@ class PiutangController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $rules = [
             'tgl_piutang' => 'required|date',
             'nominal' => 'required|numeric|min:0',
             'id_pengembalian' => 'nullable|integer|exists:pengembalian,id',
             'terbayar' => 'nullable|numeric|min:0',
             'tgl_pelunasan' => 'nullable|date',
-        ], [
+        ];
+
+        $messages = [
             'tgl_piutang.required' => 'Tanggal piutang wajib diisi.',
             'nominal.required' => 'Nominal wajib diisi.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         DB::beginTransaction();
         try {
@@ -88,16 +92,20 @@ class PiutangController extends Controller
     {
         $data = Piutang::findOrFail($id);
 
-        $request->validate([
+        $rules = [
             'tgl_piutang' => 'required|date',
             'nominal' => 'required|numeric|min:0',
             'terbayar' => 'nullable|numeric|min:0',
             'tgl_pelunasan' => 'nullable|date',
-        ], [
+        ];
+
+        $messages = [
             'tgl_piutang.required' => 'Tanggal piutang wajib diisi.',
             'nominal.required' => 'Nominal wajib diisi.',
             'terbayar.min' => 'Terbayar tidak boleh kurang dari 0.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         if ((float) ($request->terbayar ?? 0) > (float) $request->nominal) {
             return response()->json([

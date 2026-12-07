@@ -45,4 +45,9 @@ class Pemasukan extends Model
     {
         return $this->belongsTo(Pembayaran::class, 'id_pembayaran');
     }
+
+    public function riwayatSaldos()
+    {
+        return $this->hasMany(RiwayatSaldo::class, 'id_pemasukan');
+    }
 }

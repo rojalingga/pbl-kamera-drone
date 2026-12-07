@@ -18,14 +18,18 @@ class AuthController extends Controller
 
     public function postLogin(Request $request)
     {
-        $request->validate([
+        $rules = [
             'username' => 'required|exists:users,username',
             'password' => 'required',
-        ], [
+        ];
+
+        $messages = [
             'username.required' => 'Username wajib diisi.',
             'usernamecomposer.exists' => 'User tidak ditemukan.',
             'password.required' => 'Password wajib diisi.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         $user = User::where('username', $request->username)->first();
 

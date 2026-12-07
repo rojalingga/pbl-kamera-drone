@@ -159,14 +159,130 @@ class PengembalianController extends Controller
                 'total_denda' => $totalDenda,
             ]);
 
-            $this->sinkronDetail($data, $request->details, $lunas);
+            $incomingIds = collect($request->details)->pluck('id')->filter()->unique()->values();
 
-            if (! $lunas) {
-                $this->sinkronDenda($data, $request->input('dendas', []));
-                $this->sinkronPiutang($data);
+            foreach ($request->details as $index => $detail) {
+                $row = PengembalianDetail::where('id_pengembalian', $data->id)
+                    ->where('id', $detail['id'] ?? null)
+                    ->first();
+
+                if ($lunas && ! $row) {
+                    continue;
+                }
+
+                if ($row) {
+                    $qtyLama = (int) $row->qty_pengembalian;
+                    $qtyBaru = $lunas ? $qtyLama : (int) $detail['qty_pengembalian'];
+
+                    if ($qtyLama !== $qtyBaru) {
+                        $selisih = $qtyBaru - $qtyLama;
+                        $this->ubahStok($row->id_sewa_detail, abs($selisih), $selisih > 0 ? 'Masuk' : 'Keluar', ['id_pengembalian_detail' => $row->id]);
+                    }
+
+                    $db = ['keterangan' => $detail['keterangan'] ?? null];
+
+                    if (! $lunas) {
+                        $db['qty_pengembalian'] = $qtyBaru;
+                    }
+
+                    $fotoBaru = $this->simpanFotoUnit($request, $index);
+                    if ($fotoBaru !== '') {
+                        $this->hapusFotoUnit($row->foto_unit_pengembalian);
+                        $db['foto_unit_pengembalian'] = $fotoBaru;
+                    }
+
+                    $row->update($db);
+
+                    continue;
+                }
+
+                if ($lunas) {
+                    continue;
+                }
+
+                $detailBaru = PengembalianDetail::create([
+                    'id_pengembalian' => $data->id,
+                    'id_sewa_detail' => $detail['id_sewa_detail'],
+                    'qty_pengembalian' => $detail['qty_pengembalian'],
+                    'keterangan' => $detail['keterangan'] ?? null,
+                    'foto_unit_pengembalian' => $this->simpanFotoUnit($request, $index),
+                ]);
+
+                $this->tambahStok($detail['id_sewa_detail'], (int) $detail['qty_pengembalian'], ['id_pengembalian_detail' => $detailBaru->id]);
             }
 
-            $data->update(['status_pembayaran' => $this->hitungStatusPembayaran($data)]);
+            if (! $lunas) {
+                $detailDihapus = PengembalianDetail::where('id_pengembalian', $data->id)
+                    ->when($incomingIds->isNotEmpty(), fn ($query) => $query->whereNotIn('id', $incomingIds))
+                    ->get();
+
+                foreach ($detailDihapus as $row) {
+                    $this->ubahStok($row->id_sewa_detail, (int) $row->qty_pengembalian, 'Keluar', ['id_pengembalian_detail' => $row->id]);
+                    $this->hapusFotoUnit($row->foto_unit_pengembalian);
+                    $row->delete();
+                }
+
+                $incomingDendaIds = collect($request->input('dendas', []))->pluck('id')->filter()->unique()->values();
+
+                foreach ($request->input('dendas', []) as $denda) {
+                    $rowDenda = DendaPengembalian::where('id_pengembalian', $data->id)
+                        ->where('id', $denda['id'] ?? null)
+                        ->first();
+
+                    if ($rowDenda) {
+                        $rowDenda->update([
+                            'id_sewa_detail' => $denda['id_sewa_detail'],
+                            'jenis_denda' => $denda['jenis_denda'],
+                            'nominal_denda' => $denda['nominal_denda'],
+                        ]);
+
+                        continue;
+                    }
+
+                    DendaPengembalian::create([
+                        'id_pengembalian' => $data->id,
+                        'id_sewa_detail' => $denda['id_sewa_detail'],
+                        'jenis_denda' => $denda['jenis_denda'],
+                        'nominal_denda' => $denda['nominal_denda'],
+                    ]);
+                }
+
+                DendaPengembalian::where('id_pengembalian', $data->id)
+                    ->when($incomingDendaIds->isNotEmpty(), fn ($query) => $query->whereNotIn('id', $incomingDendaIds))
+                    ->delete();
+
+                $piutang = Piutang::where('id_pengembalian', $data->id)->first();
+                $denda = (float) $data->total_denda;
+
+                if ($denda > 0) {
+                    if ($piutang) {
+                        $piutang->update([
+                            'nominal' => $denda,
+                            'tgl_piutang' => $data->tgl_pengembalian,
+                        ]);
+                    } else {
+                        Piutang::create([
+                            'tgl_piutang' => $data->tgl_pengembalian,
+                            'nominal' => $denda,
+                            'id_pengembalian' => $data->id,
+                            'terbayar' => 0,
+                        ]);
+                    }
+                } elseif ($piutang && (float) $piutang->terbayar == 0) {
+                    $piutang->delete();
+                }
+            }
+
+            $totalDendaAkhir = (float) $data->total_denda;
+
+            if ($totalDendaAkhir <= 0) {
+                $statusPembayaran = 'Lunas';
+            } else {
+                $terbayar = (float) (Piutang::where('id_pengembalian', $data->id)->value('terbayar') ?? 0);
+                $statusPembayaran = $terbayar >= $totalDendaAkhir ? 'Lunas' : 'Belum Lunas';
+            }
+
+            $data->update(['status_pembayaran' => $statusPembayaran]);
 
             DB::commit();
 
@@ -222,11 +338,6 @@ class PengembalianController extends Controller
         }
     }
 
-    /**
-     * Total denda = jumlah nominal seluruh baris denda pengembalian.
-     *
-     * @param  array<int, array<string, mixed>>  $dendas
-     */
     private function totalDenda(array $dendas): int
     {
         $total = 0;
@@ -240,7 +351,7 @@ class PengembalianController extends Controller
 
     private function validasiPengembalian(Request $request, bool $isUpdate = false): void
     {
-        $request->validate([
+        $rules = [
             'id_sewa' => $isUpdate ? 'nullable|string' : 'required|string|exists:sewa,id|unique:pengembalian,id_sewa',
             'tgl_pengembalian' => 'required|date',
             'id_user' => 'nullable|integer|exists:users,id',
@@ -256,7 +367,9 @@ class PengembalianController extends Controller
             'details.*.qty_pengembalian' => 'required|integer|min:1',
             'details.*.keterangan' => 'nullable|string',
             'details.*.foto_unit' => 'nullable|file|mimes:jpeg,png,jpg,webp',
-        ], [
+        ];
+
+        $messages = [
             'id_sewa.required' => 'Sewa wajib dipilih.',
             'id_sewa.unique' => 'Sewa ini sudah dikembalikan.',
             'tgl_pengembalian.required' => 'Tanggal pengembalian wajib diisi.',
@@ -271,159 +384,9 @@ class PengembalianController extends Controller
             'details.*.id_sewa_detail.required' => 'Item sewa wajib dipilih.',
             'details.*.qty_pengembalian.required' => 'Qty pengembalian wajib diisi.',
             'details.*.qty_pengembalian.min' => 'Qty pengembalian minimal 1.',
-        ]);
-    }
+        ];
 
-    /**
-     * Sinkronisasi detail item pengembalian.
-     *
-     * Saat $kunciNilai true (pengembalian sudah lunas), nilai transaksi dikunci:
-     * hanya keterangan dan foto unit yang boleh berubah.
-     */
-    private function sinkronDetail(Pengembalian $pengembalian, array $details, bool $kunciNilai = false): void
-    {
-        $incomingIds = collect($details)->pluck('id')->filter()->unique()->values();
-
-        foreach ($details as $index => $detail) {
-            $row = PengembalianDetail::where('id_pengembalian', $pengembalian->id)
-                ->where('id', $detail['id'] ?? null)
-                ->first();
-
-            if ($kunciNilai && ! $row) {
-                continue;
-            }
-
-            if ($row) {
-                $qtyLama = (int) $row->qty_pengembalian;
-                $qtyBaru = $kunciNilai ? $qtyLama : (int) $detail['qty_pengembalian'];
-
-                if ($qtyLama !== $qtyBaru) {
-                    $selisih = $qtyBaru - $qtyLama;
-                    $this->ubahStok($row->id_sewa_detail, abs($selisih), $selisih > 0 ? 'Masuk' : 'Keluar', ['id_pengembalian_detail' => $row->id]);
-                }
-
-                $db = ['keterangan' => $detail['keterangan'] ?? null];
-
-                if (! $kunciNilai) {
-                    $db['qty_pengembalian'] = $qtyBaru;
-                }
-
-                $fotoBaru = $this->simpanFotoUnit(request(), $index);
-                if ($fotoBaru !== '') {
-                    $this->hapusFotoUnit($row->foto_unit_pengembalian);
-                    $db['foto_unit_pengembalian'] = $fotoBaru;
-                }
-
-                $row->update($db);
-
-                continue;
-            }
-
-            if ($kunciNilai) {
-                continue;
-            }
-
-            $detailBaru = PengembalianDetail::create([
-                'id_pengembalian' => $pengembalian->id,
-                'id_sewa_detail' => $detail['id_sewa_detail'],
-                'qty_pengembalian' => $detail['qty_pengembalian'],
-                'keterangan' => $detail['keterangan'] ?? null,
-                'foto_unit_pengembalian' => $this->simpanFotoUnit(request(), $index),
-            ]);
-
-            $this->tambahStok($detail['id_sewa_detail'], (int) $detail['qty_pengembalian'], ['id_pengembalian_detail' => $detailBaru->id]);
-        }
-
-        if ($kunciNilai) {
-            return;
-        }
-
-        $detailDihapus = PengembalianDetail::where('id_pengembalian', $pengembalian->id)
-            ->when($incomingIds->isNotEmpty(), fn ($query) => $query->whereNotIn('id', $incomingIds))
-            ->get();
-
-        foreach ($detailDihapus as $row) {
-            $this->kurangiStok($row->id_sewa_detail, (int) $row->qty_pengembalian, ['id_pengembalian_detail' => $row->id]);
-            $this->hapusFotoUnit($row->foto_unit_pengembalian);
-            $row->delete();
-        }
-    }
-
-    private function sinkronDenda(Pengembalian $pengembalian, array $dendas): void
-    {
-        $incomingIds = collect($dendas)->pluck('id')->filter()->unique()->values();
-
-        foreach ($dendas as $denda) {
-            $row = DendaPengembalian::where('id_pengembalian', $pengembalian->id)
-                ->where('id', $denda['id'] ?? null)
-                ->first();
-
-            if ($row) {
-                $row->update([
-                    'id_sewa_detail' => $denda['id_sewa_detail'],
-                    'jenis_denda' => $denda['jenis_denda'],
-                    'nominal_denda' => $denda['nominal_denda'],
-                ]);
-
-                continue;
-            }
-
-            DendaPengembalian::create([
-                'id_pengembalian' => $pengembalian->id,
-                'id_sewa_detail' => $denda['id_sewa_detail'],
-                'jenis_denda' => $denda['jenis_denda'],
-                'nominal_denda' => $denda['nominal_denda'],
-            ]);
-        }
-
-        DendaPengembalian::where('id_pengembalian', $pengembalian->id)
-            ->when($incomingIds->isNotEmpty(), fn ($query) => $query->whereNotIn('id', $incomingIds))
-            ->delete();
-    }
-
-    /**
-     * Status pembayaran retribusi pengembalian berdasarkan sisa tagihan
-     * piutang, bukan sekadar ada/tidaknya denda.
-     */
-    private function hitungStatusPembayaran(Pengembalian $pengembalian): string
-    {
-        $totalDenda = (float) $pengembalian->total_denda;
-
-        if ($totalDenda <= 0) {
-            return 'Lunas';
-        }
-
-        $terbayar = (float) (Piutang::where('id_pengembalian', $pengembalian->id)->value('terbayar') ?? 0);
-
-        return $terbayar >= $totalDenda ? 'Lunas' : 'Belum Lunas';
-    }
-
-    private function sinkronPiutang(Pengembalian $pengembalian): void
-    {
-        $piutang = Piutang::where('id_pengembalian', $pengembalian->id)->first();
-        $denda = (float) $pengembalian->total_denda;
-
-        if ($denda > 0) {
-            if ($piutang) {
-                $piutang->update([
-                    'nominal' => $denda,
-                    'tgl_piutang' => $pengembalian->tgl_pengembalian,
-                ]);
-            } else {
-                Piutang::create([
-                    'tgl_piutang' => $pengembalian->tgl_pengembalian,
-                    'nominal' => $denda,
-                    'id_pengembalian' => $pengembalian->id,
-                    'terbayar' => 0,
-                ]);
-            }
-
-            return;
-        }
-
-        if ($piutang && (float) $piutang->terbayar == 0) {
-            $piutang->delete();
-        }
+        $request->validate($rules, $messages);
     }
 
     private function simpanFotoUnit(Request $request, int $index): string
@@ -447,11 +410,6 @@ class PengembalianController extends Controller
     private function tambahStok($idSewaDetail, int $qty, ?array $sumber = null): void
     {
         $this->ubahStok($idSewaDetail, $qty, 'Masuk', $sumber);
-    }
-
-    private function kurangiStok($idSewaDetail, int $qty, ?array $sumber = null): void
-    {
-        $this->ubahStok($idSewaDetail, $qty, 'Keluar', $sumber);
     }
 
     private function ubahStok($idSewaDetail, int $qty, string $jenis, ?array $sumber = null): void

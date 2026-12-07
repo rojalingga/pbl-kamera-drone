@@ -28,7 +28,19 @@ class RoleUserController extends Controller
 
         $permissions = $request->permissions ?? ['edit' => 1];
 
-        $this->generateRoleUser($request->id_role);
+        $existingMenu = RoleUser::where('id_role', $request->id_role)->pluck('id_menu')->toArray();
+        $missingMenus = Menu::whereNotIn('id', $existingMenu)->get();
+
+        foreach ($missingMenus as $menu) {
+            RoleUser::create([
+                'id_role' => (int) $request->id_role,
+                'id_menu' => $menu->id,
+                'lihat' => 1,
+                'tambah' => 0,
+                'edit' => 0,
+                'hapus' => 0,
+            ]);
+        }
 
         $roleUser = RoleUser::with('menu')
             ->where('id_role', $request->id_role)
@@ -100,23 +112,6 @@ class RoleUserController extends Controller
             'success' => true,
             'message' => 'Role User telah diperbarui.',
         ]);
-    }
-
-    private function generateRoleUser($idRole)
-    {
-        $existingMenu = RoleUser::where('id_role', $idRole)->pluck('id_menu')->toArray();
-        $missingMenus = Menu::whereNotIn('id', $existingMenu)->get();
-
-        foreach ($missingMenus as $menu) {
-            RoleUser::create([
-                'id_role' => (int) $idRole,
-                'id_menu' => $menu->id,
-                'lihat' => 1,
-                'tambah' => 0,
-                'edit' => 0,
-                'hapus' => 0,
-            ]);
-        }
     }
 
     private function checkbox($row, $column, $permissions)

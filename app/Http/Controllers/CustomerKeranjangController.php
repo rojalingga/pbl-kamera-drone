@@ -71,16 +71,20 @@ class CustomerKeranjangController extends Controller
             ], 401);
         }
 
-        $validated = $request->validate([
+        $rules = [
             'id_barang' => 'required|string|exists:barang,id',
             'qty' => 'nullable|integer|min:1',
             'tgl_sewa' => 'nullable|date',
             'tgl_akhir_sewa' => 'nullable|date',
-        ], [
+        ];
+
+        $messages = [
             'id_barang.required' => 'Barang wajib dipilih.',
             'id_barang.exists' => 'Barang tidak ditemukan dalam sistem.',
             'qty.min' => 'Jumlah sewa minimal 1 unit.',
-        ]);
+        ];
+
+        $validated = $request->validate($rules, $messages);
 
         $barang = Barang::findOrFail($validated['id_barang']);
         $qtyInput = (int) ($validated['qty'] ?? 1);
@@ -145,11 +149,15 @@ class CustomerKeranjangController extends Controller
 
         $barang = Barang::findOrFail($item->id_barang);
 
-        $validated = $request->validate([
+        $rules = [
             'qty' => 'required|integer|min:1',
             'tgl_sewa' => 'nullable|date',
             'tgl_akhir_sewa' => 'nullable|date',
-        ]);
+        ];
+
+        $messages = [];
+
+        $validated = $request->validate($rules, $messages);
 
         $qty = (int) $validated['qty'];
         if ($qty > (int) $barang->stok) {
@@ -234,7 +242,7 @@ class CustomerKeranjangController extends Controller
             $request->merge(['items' => $mergedItems]);
         }
 
-        $validated = $request->validate([
+        $rules = [
             'tgl_sewa' => 'nullable|date|after_or_equal:today',
             'tgl_akhir_sewa' => 'nullable|date|after:tgl_sewa',
             'items' => 'required|array|min:1',
@@ -242,7 +250,9 @@ class CustomerKeranjangController extends Controller
             'items.*.qty' => 'required|integer|min:1',
             'items.*.tgl_sewa' => 'required|date|after_or_equal:today',
             'items.*.tgl_akhir_sewa' => 'required|date|after:items.*.tgl_sewa',
-        ], [
+        ];
+
+        $messages = [
             'items.required' => 'Pilih minimal satu produk untuk di-checkout.',
             'items.min' => 'Pilih minimal satu produk untuk di-checkout.',
             'items.*.qty.required' => 'Jumlah unit sewa wajib diisi.',
@@ -250,7 +260,9 @@ class CustomerKeranjangController extends Controller
             'items.*.tgl_sewa.required' => 'Tanggal mulai sewa wajib diisi.',
             'items.*.tgl_akhir_sewa.required' => 'Tanggal akhir sewa wajib diisi.',
             'items.*.tgl_akhir_sewa.after' => 'Tanggal akhir sewa harus setelah tanggal mulai sewa.',
-        ]);
+        ];
+
+        $validated = $request->validate($rules, $messages);
 
         $keranjangIds = collect($validated['items'])->pluck('id')->all();
         $keranjangItems = Keranjang::with('barang')
@@ -262,7 +274,6 @@ class CustomerKeranjangController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Item keranjang tidak ditemukan.'], 404);
         }
 
-        // Tentukan rentang tanggal terluas untuk dokumen sewa
         $tglSewaMin = null;
         $tglAkhirMax = null;
         $totalBiayaSemua = 0;
@@ -335,10 +346,8 @@ class CustomerKeranjangController extends Controller
                 $this->stok->kurang($data['barang']->id, $data['qty'], RiwayatStokService::KELUAR, ['id_sewa_detail' => $detail->id]);
             }
 
-            // Inisiasi pembayaran QRIS
             $pembayaran = $this->pembayaranService->initiatePayment($sewa->id, 'qris');
 
-            // Hapus item yang berhasil dicheckout dari keranjang
             Keranjang::where('id_customer', $customer->id)
                 ->whereIn('id', collect($itemsData)->pluck('cart_id'))
                 ->delete();

@@ -112,13 +112,11 @@ class PerawatanController extends Controller
             foreach ($request->details as $detail) {
                 $detailBaru = $this->buatDetail($perawatan, $detail);
 
-                // Hanya mutasi stok jika disetujui owner (status Disetujui)
                 if ($isOwnerAcc === Perawatan::STATUS_DISETUJUI) {
                     $this->mutasiStok($detailBaru);
                 }
             }
 
-            // Hanya bayar / potong saldo jika disetujui owner (status Disetujui)
             if ($isOwnerAcc === Perawatan::STATUS_DISETUJUI) {
                 $this->catatPembayaran($perawatan, $request);
             }
@@ -148,7 +146,6 @@ class PerawatanController extends Controller
         $statusLama = (int) ($perawatan->is_owner_acc ?? Perawatan::STATUS_PENDING);
         $isOwner = $request->user()?->isOwner() ?? false;
 
-        // Non-owner tidak boleh mengubah status persetujuan: status lama dipertahankan.
         if ($isOwner) {
             $statusBaru = (int) ($request->is_owner_acc ?? $statusLama);
             $alasanPenolakan = $statusBaru === Perawatan::STATUS_DITOLAK ? $request->alasan_penolakan : null;
@@ -159,7 +156,6 @@ class PerawatanController extends Controller
 
         DB::beginTransaction();
         try {
-            // Jika sebelumnya sudah disetujui owner, batalkan stok dan pembayaran lama
             if ($statusLama === Perawatan::STATUS_DISETUJUI) {
                 $this->batalkanSeluruhStok($perawatan);
                 $this->pembayaran->batalkan($perawatan);
@@ -170,7 +166,6 @@ class PerawatanController extends Controller
             foreach ($request->details as $detail) {
                 $detailBaru = $this->buatDetail($perawatan, $detail);
 
-                // Mutasi stok hanya jika status baru disetujui
                 if ($statusBaru === Perawatan::STATUS_DISETUJUI) {
                     $this->mutasiStok($detailBaru);
                 }
@@ -184,7 +179,6 @@ class PerawatanController extends Controller
                 'alasan_penolakan' => $alasanPenolakan,
             ]);
 
-            // Mutasi keuangan hanya jika status baru disetujui
             if ($statusBaru === Perawatan::STATUS_DISETUJUI) {
                 $this->catatPembayaran($perawatan, $request);
             }
@@ -235,21 +229,20 @@ class PerawatanController extends Controller
         }
     }
 
-    /**
-     * Ubah status satu baris detail tanpa menyimpan ulang dokumen.
-     * Status Perawatan berarti barang keluar dari stok, Selesai berarti
-     * barang kembali ke stok.
-     */
     public function updateStatusDetail(Request $request, $detailId)
     {
         $detail = PerawatanDetail::findOrFail($detailId);
 
-        $request->validate([
+        $rules = [
             'status' => 'required|string|in:'.PerawatanDetail::STATUS_PERAWATAN.','.PerawatanDetail::STATUS_SELESAI,
-        ], [
+        ];
+
+        $messages = [
             'status.required' => 'Status wajib diisi.',
             'status.in' => 'Status tidak valid.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         $statusBaru = $request->status;
 
@@ -284,12 +277,6 @@ class PerawatanController extends Controller
         }
     }
 
-    /**
-     * Catat pembayaran perawatan saat dokumen disimpan: buat pengeluaran
-     * kategori Perawatan lalu potong saldo rekening sesuai metode bayar.
-     * Perawatan yang sudah lunas tidak dibayar ulang, dan dokumen tanpa
-     * biaya tidak menghasilkan pengeluaran.
-     */
     private function catatPembayaran(Perawatan $perawatan, Request $request): void
     {
         if ($perawatan->sudahLunas() || (int) ($perawatan->total_biaya_perawatan ?? 0) <= 0) {
@@ -300,11 +287,6 @@ class PerawatanController extends Controller
         $this->pembayaran->bayar($perawatan, (string) $request->metode_pembayaran, $tanggal);
     }
 
-    /**
-     * Total biaya perawatan = jumlah biaya seluruh baris detail.
-     *
-     * @param  array<int, array<string, mixed>>  $details
-     */
     private function totalBiaya(array $details): int
     {
         $total = 0;
@@ -316,9 +298,6 @@ class PerawatanController extends Controller
         return $total;
     }
 
-    /**
-     * @param  array<string, mixed>  $detail
-     */
     private function buatDetail(Perawatan $perawatan, array $detail): PerawatanDetail
     {
         $status = ($detail['status'] ?? PerawatanDetail::STATUS_PERAWATAN) === PerawatanDetail::STATUS_SELESAI
@@ -335,11 +314,6 @@ class PerawatanController extends Controller
         ]);
     }
 
-    /**
-     * Status Selesai berarti barang sudah kembali ke gudang sehingga stok
-     * bertambah, status Perawatan berarti barang sedang.service sehingga
-     * stok berkurang.
-     */
     private function mutasiStok(PerawatanDetail $detail): void
     {
         $sumber = ['id_perawatan_detail' => $detail->id];
@@ -353,10 +327,6 @@ class PerawatanController extends Controller
         $this->stok->kurang($detail->id_barang, (int) $detail->qty, RiwayatStokService::KELUAR, $sumber);
     }
 
-    /**
-     * Batalkan seluruh mutasi stok milik detail perawatan: barang yang
-     * statusnya Perawatan dikembalikan ke stok, yang Selesai dikeluarkan lagi.
-     */
     private function batalkanSeluruhStok(Perawatan $perawatan): void
     {
         foreach ($perawatan->details as $detail) {
@@ -374,7 +344,7 @@ class PerawatanController extends Controller
 
     private function validasi(Request $request): void
     {
-        $request->validate([
+        $rules = [
             'tgl_perawatan' => 'required|date',
             'id_user' => 'nullable|integer|exists:users,id',
             'is_owner_acc' => 'nullable|integer|in:'.Perawatan::STATUS_PENDING.','.Perawatan::STATUS_DISETUJUI.','.Perawatan::STATUS_DITOLAK,
@@ -386,7 +356,9 @@ class PerawatanController extends Controller
             'details.*.status' => 'nullable|string|in:'.PerawatanDetail::STATUS_PERAWATAN.','.PerawatanDetail::STATUS_SELESAI,
             'details.*.keterangan' => 'nullable|string',
             'metode_pembayaran' => 'required|string|in:'.PerawatanPembayaranService::METODE_KAS.','.PerawatanPembayaranService::METODE_TRANSFER,
-        ], [
+        ];
+
+        $messages = [
             'tgl_perawatan.required' => 'Tanggal perawatan wajib diisi.',
             'tgl_perawatan.date' => 'Tanggal perawatan tidak valid.',
             'is_owner_acc.in' => 'Status persetujuan owner tidak valid.',
@@ -403,6 +375,8 @@ class PerawatanController extends Controller
             'details.*.status.in' => 'Status perawatan tidak valid.',
             'metode_pembayaran.required' => 'Metode pembayaran wajib dipilih.',
             'metode_pembayaran.in' => 'Metode pembayaran tidak valid.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
     }
 }

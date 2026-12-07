@@ -36,12 +36,6 @@ class RiwayatSaldoService
         };
     }
 
-    /**
-     * Periksa apakah saldo rekening mencukupi untuk nominal pengeluaran tertentu.
-     * Melempar SaldoTidakCukupException jika saldo rekening kurang dari nominal.
-     *
-     * @throws SaldoTidakCukupException
-     */
     public function pastikanSaldoCukup(int $idRekening, int $nominal): void
     {
         if ($nominal <= 0) {

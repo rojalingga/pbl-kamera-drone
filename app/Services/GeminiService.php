@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Barang;
-use App\Models\Kategori;
 use App\Models\Pembayaran;
 use App\Models\PembelianUnit;
 use App\Models\PengadaanBarang;
@@ -19,13 +18,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Service untuk berkomunikasi dengan Google Gemini API.
- *
- * Menerapkan pola "grounded generation" dengan tool calling:
- * - Scope 'public': Hanya menjawab seputar kamera, drone, ketersediaan, dan rekomendasi publik.
- * - Scope 'admin': Memiliki akses penuh ke sistem (transaksi sewa, laporan keuangan/piutang, inventori stok/pengadaan).
- */
 class GeminiService
 {
     private string $apiKey;
@@ -36,14 +28,8 @@ class GeminiService
 
     private int $timeout;
 
-    /**
-     * Chain model fallback: jika model utama habis quota, coba model berikutnya.
-     *
-     * @var array<int, string>
-     */
     private array $modelFallbackChain;
 
-    /** @var array<int, array{category: string, threshold: string}> */
     private array $safetySettings;
 
     public function __construct()
@@ -63,14 +49,6 @@ class GeminiService
         ])));
     }
 
-    /**
-     * Kirim percakapan ke Gemini dan kembalikan teks respons.
-     *
-     * @param  array<int, array{role: string, parts: array<int, array{text: string}>}>  $history
-     * @param  'admin'|'public'  $scope
-     *
-     * @throws \RuntimeException jika API gagal
-     */
     public function chat(array $history, string $userMessage, string $scope = 'public'): string
     {
         $systemInstruction = $this->buildSystemInstruction($scope);
@@ -101,12 +79,6 @@ class GeminiService
         return $this->processResponse($response, $contents, 0, $scope);
     }
 
-    /**
-     * Proses respons Gemini — tangani function call berulang (hingga 5 turn).
-     *
-     * @param  array<string, mixed>  $data
-     * @param  array<int, mixed>  $contents
-     */
     private function processResponse(array $data, array $contents, int $depth = 0, string $scope = 'public'): string
     {
         $candidate = $data['candidates'][0] ?? null;
@@ -199,14 +171,6 @@ class GeminiService
         return $this->processResponse($data, $contents, $depth, $scope);
     }
 
-    /**
-     * Kirim HTTP request ke Gemini API dengan retry (503) dan model fallback (429).
-     *
-     * @param  array<string, mixed>  $payload
-     * @return array<string, mixed>
-     *
-     * @throws \RuntimeException
-     */
     private function callApi(array $payload, string $errorContext = 'chat'): array
     {
         $maxRetries503 = 3;
@@ -271,11 +235,6 @@ class GeminiService
         throw $lastException ?? new \RuntimeException('Layanan AI tidak dapat dihubungi saat ini.');
     }
 
-    /**
-     * Ekstrak teks dari parts — skip thought parts.
-     *
-     * @param  array<int, mixed>  $parts
-     */
     private function extractTextFromParts(array $parts): string
     {
         $text = '';
@@ -291,15 +250,9 @@ class GeminiService
         return trim($text);
     }
 
-    /**
-     * Eksekusi tool yang diminta oleh Gemini berdasarkan nama dan verifikasi hak akses scope.
-     *
-     * @param  array<string, mixed>  $args
-     * @return array<string, mixed>
-     */
     private function executeTool(string $name, array $args, string $scope = 'public'): array
     {
-        // 1. Tool publik (dapat dipanggil oleh mode public maupun admin)
+
         $publicTools = [
             'cek_stok_barang' => fn () => $this->toolCekStokBarang($args['nama_barang'] ?? ''),
             'daftar_semua_barang' => fn () => $this->toolDaftarSemuaBarang($args['kategori'] ?? null),
@@ -314,14 +267,12 @@ class GeminiService
             return $publicTools[$name]();
         }
 
-        // 2. Keamanan: Jika bukan scope admin, blokir akses ke tool internal CMS
         if ($scope !== 'admin') {
             return [
                 'error' => 'Akses ditolak: Data ini merupakan informasi rahasia internal perusahaan yang hanya dapat diakses melalui panel Admin CMS.',
             ];
         }
 
-        // 3. Tool internal Admin CMS
         return match ($name) {
             'admin_cek_transaksi_sewa' => $this->toolAdminCekTransaksiSewa(
                 $args['search'] ?? null,
@@ -367,15 +318,6 @@ class GeminiService
         };
     }
 
-    // =========================================================================
-    // PUBLIC TOOLS
-    // =========================================================================
-
-    /**
-     * Cek stok barang berdasarkan nama (pencarian fuzzy).
-     *
-     * @return array<string, mixed>
-     */
     private function toolCekStokBarang(string $namaBarang): array
     {
         if (empty($namaBarang)) {
@@ -408,11 +350,6 @@ class GeminiService
         ];
     }
 
-    /**
-     * Ambil daftar semua barang, opsional filter per kategori.
-     *
-     * @return array<string, mixed>
-     */
     private function toolDaftarSemuaBarang(?string $kategori): array
     {
         $query = Barang::with(['kategori', 'merk']);
@@ -448,11 +385,6 @@ class GeminiService
         ];
     }
 
-    /**
-     * Berikan rekomendasi barang sesuai kebutuhan dan anggaran.
-     *
-     * @return array<string, mixed>
-     */
     private function toolRekomendasiBarang(string $kebutuhan, ?int $anggaranPerHari): array
     {
         $query = Barang::with(['kategori', 'merk'])->where('stok', '>', 0);
@@ -499,25 +431,11 @@ class GeminiService
         ];
     }
 
-    /**
-     * Info harga sewa barang tertentu.
-     *
-     * @return array<string, mixed>
-     */
     private function toolInfoHargaSewa(string $namaBarang): array
     {
         return $this->toolCekStokBarang($namaBarang);
     }
 
-    // =========================================================================
-    // ADMIN CMS TOOLS — TRANSAKSI, LAPORAN, INVENTORI
-    // =========================================================================
-
-    /**
-     * Admin: Cek daftar transaksi sewa di sistem.
-     *
-     * @return array<string, mixed>
-     */
     private function toolAdminCekTransaksiSewa(?string $search, ?string $status, int $limit = 10): array
     {
         $query = Sewa::with(['customer', 'details.barang', 'pengembalians'])
@@ -555,11 +473,6 @@ class GeminiService
         ];
     }
 
-    /**
-     * Admin: Cek rincian detail 1 transaksi sewa.
-     *
-     * @return array<string, mixed>
-     */
     private function toolAdminDetailTransaksiSewa(string $kataKunci): array
     {
         if (empty($kataKunci)) {
@@ -635,11 +548,6 @@ class GeminiService
         ];
     }
 
-    /**
-     * Admin: Cek sewa yang sudah jatuh tempo / terlambat dan belum dikembalikan.
-     *
-     * @return array<string, mixed>
-     */
     private function toolAdminCekSewaJatuhTempo(int $limit = 10): array
     {
         $today = now()->startOfDay();
@@ -670,11 +578,6 @@ class GeminiService
         ];
     }
 
-    /**
-     * Admin: Cek riwayat pengembalian barang sewa.
-     *
-     * @return array<string, mixed>
-     */
     private function toolAdminCekPengembalian(?string $search, int $limit = 10): array
     {
         $query = Pengembalian::with(['sewa.customer', 'user', 'details.sewaDetail.barang'])
@@ -709,11 +612,6 @@ class GeminiService
         ];
     }
 
-    /**
-     * Admin: Ringkasan laporan penyewaan berdasarkan rentang tanggal.
-     *
-     * @return array<string, mixed>
-     */
     private function toolAdminRingkasanLaporanSewa(?string $tanggalAwal, ?string $tanggalAkhir): array
     {
         $query = Sewa::query();
@@ -745,11 +643,6 @@ class GeminiService
         ];
     }
 
-    /**
-     * Admin: Ringkasan laporan keuangan (pemasukan, pengeluaran, saldo rekening).
-     *
-     * @return array<string, mixed>
-     */
     private function toolAdminRingkasanLaporanKeuangan(?string $tanggalAwal, ?string $tanggalAkhir): array
     {
         $query = RiwayatSaldo::query();
@@ -786,11 +679,6 @@ class GeminiService
         ];
     }
 
-    /**
-     * Admin: Cek laporan piutang pelanggan (denda/sewa).
-     *
-     * @return array<string, mixed>
-     */
     private function toolAdminCekLaporanPiutang(?string $status): array
     {
         $query = Piutang::with('pengembalian.sewa.customer')->orderByDesc('tgl_piutang');
@@ -828,11 +716,6 @@ class GeminiService
         ];
     }
 
-    /**
-     * Admin: Cek inventori catatan riwayat mutasi stok.
-     *
-     * @return array<string, mixed>
-     */
     private function toolAdminCekInventoriMutasiStok(?string $namaBarang, ?string $jenis, int $limit = 10): array
     {
         $query = RiwayatStok::with('barang')->orderByDesc('tanggal')->orderByDesc('id');
@@ -864,11 +747,6 @@ class GeminiService
         ];
     }
 
-    /**
-     * Admin: Cek riwayat pengadaan unit barang baru.
-     *
-     * @return array<string, mixed>
-     */
     private function toolAdminCekPengadaanBarang(int $limit = 10): array
     {
         $pengadaans = PengadaanBarang::with('details.barang')
@@ -891,11 +769,6 @@ class GeminiService
         ];
     }
 
-    /**
-     * Admin: Cek riwayat perawatan/servis perbaikan alat.
-     *
-     * @return array<string, mixed>
-     */
     private function toolAdminCekPerawatanBarang(int $limit = 10): array
     {
         $perawatans = PerawatanBarang::with('pengembalianDetail.sewaDetail.barang')
@@ -916,11 +789,6 @@ class GeminiService
         ];
     }
 
-    /**
-     * Admin: Cek riwayat transaksi pembelian unit baru.
-     *
-     * @return array<string, mixed>
-     */
     private function toolAdminCekPembelianUnit(int $limit = 10): array
     {
         $pembelians = PembelianUnit::with('details.barang')
@@ -944,15 +812,6 @@ class GeminiService
         ];
     }
 
-    // =========================================================================
-    // SYSTEM INSTRUCTIONS & TOOL DECLARATIONS
-    // =========================================================================
-
-    /**
-     * Bangun system instruction sesuai scope (admin vs public).
-     *
-     * @param  'admin'|'public'  $scope
-     */
     private function buildSystemInstruction(string $scope = 'public'): string
     {
         $today = now()->locale('id')->isoFormat('dddd, D MMMM Y');
@@ -1010,12 +869,6 @@ ATURAN MENJAWAB:
 PROMPT;
     }
 
-    /**
-     * Deklarasi tool/function yang bisa dipanggil Gemini sesuai scope.
-     *
-     * @param  'admin'|'public'  $scope
-     * @return array<int, array<string, mixed>>
-     */
     private function buildToolDeclarations(string $scope = 'public'): array
     {
         $publicDeclarations = [
@@ -1085,7 +938,6 @@ PROMPT;
             return [['function_declarations' => $publicDeclarations]];
         }
 
-        // Deklarasi tambahan khusus Admin CMS
         $adminDeclarations = [
             [
                 'name' => 'admin_cek_transaksi_sewa',

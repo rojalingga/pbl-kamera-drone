@@ -26,14 +26,18 @@ class LaporanKeuanganController extends Controller
 
     public function data(Request $request)
     {
-        $request->validate([
+        $rules = [
             'tanggal_awal' => 'nullable|date',
             'tanggal_akhir' => 'nullable|date|after_or_equal:tanggal_awal',
             'id_rekening' => 'nullable|integer|exists:rekening,id',
-        ], [
+        ];
+
+        $messages = [
             'tanggal_akhir.after_or_equal' => 'Tanggal akhir tidak boleh sebelum tanggal awal.',
             'id_rekening.exists' => 'Rekening tidak valid.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         $awal = $request->tanggal_awal;
         $akhir = $request->tanggal_akhir;
@@ -86,19 +90,35 @@ class LaporanKeuanganController extends Controller
     {
         [$kepala, $baris] = $this->barisLaporan($request);
 
-        return $this->ekspor->pdf('laporan-arus-kas', 'Laporan Arus Kas', $kepala, $baris, $this->subjudul($request));
+        $bagian = [];
+
+        if ($request->filled('tanggal_awal') || $request->filled('tanggal_akhir')) {
+            $bagian[] = 'Periode: '.($request->tanggal_awal ?? '-').' s/d '.($request->tanggal_akhir ?? '-');
+        }
+
+        if ($request->filled('id_rekening')) {
+            $bagian[] = 'Rekening: '.(Rekening::find($request->id_rekening)?->nama_rek ?? '-');
+        }
+
+        $subjudul = $bagian === [] ? null : implode(' | ', $bagian);
+
+        return $this->ekspor->pdf('laporan-arus-kas', 'Laporan Arus Kas', $kepala, $baris, $subjudul);
     }
 
     private function barisLaporan(Request $request): array
     {
-        $request->validate([
+        $rules = [
             'tanggal_awal' => 'nullable|date',
             'tanggal_akhir' => 'nullable|date|after_or_equal:tanggal_awal',
             'id_rekening' => 'nullable|integer|exists:rekening,id',
-        ], [
+        ];
+
+        $messages = [
             'tanggal_akhir.after_or_equal' => 'Tanggal akhir tidak boleh sebelum tanggal awal.',
             'id_rekening.exists' => 'Rekening tidak valid.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         $rows = RiwayatSaldo::with(['rekening', 'pemasukan.kategoriTransaksi', 'pengeluaran.kategoriTransaksi'])
             ->when($request->filled('tanggal_awal'), fn ($query) => $query->whereDate('tanggal', '>=', $request->tanggal_awal))
@@ -126,20 +146,5 @@ class LaporanKeuanganController extends Controller
         })->all();
 
         return [$kepala, $baris];
-    }
-
-    private function subjudul(Request $request): ?string
-    {
-        $bagian = [];
-
-        if ($request->filled('tanggal_awal') || $request->filled('tanggal_akhir')) {
-            $bagian[] = 'Periode: '.($request->tanggal_awal ?? '-').' s/d '.($request->tanggal_akhir ?? '-');
-        }
-
-        if ($request->filled('id_rekening')) {
-            $bagian[] = 'Rekening: '.(Rekening::find($request->id_rekening)?->nama_rek ?? '-');
-        }
-
-        return $bagian === [] ? null : implode(' | ', $bagian);
     }
 }

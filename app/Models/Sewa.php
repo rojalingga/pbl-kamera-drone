@@ -10,17 +10,14 @@ class Sewa extends Model
 {
     use HasUuids;
 
-    /** Status pembayaran: uang sewa sudah masuk atau belum. */
     public const BAYAR_PENDING = 'Pending';
 
     public const BAYAR_CONFIRMED = 'Confirmed';
 
-    /** Asal pesanan: dari admin cms atau web katalog publik */
     public const ASAL_ADMIN = 'admin';
 
     public const ASAL_WEB = 'web';
 
-    /** Tahap siklus sewa (dihitung realtime, tidak disimpan). */
     public const SEWA_PENDING = 'Pending';
 
     public const SEWA_PROSES = 'Proses Sewa';
@@ -41,11 +38,6 @@ class Sewa extends Model
         'asal_pesanan',
     ];
 
-    /**
-     * Status siklus sewa dihitung realtime, tidak disimpan di database.
-     *
-     * Urutan prioritas: ada pengembalian -> sudah lewat tanggal -> sudah bayar -> pending.
-     */
     public function getStatusSewaAttribute(): string
     {
         $sudahDikembalikan = $this->pengembalian_exists ?? $this->pengembalians()->exists();

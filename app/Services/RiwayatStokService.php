@@ -146,16 +146,6 @@ class RiwayatStokService
         return RiwayatStok::where('id_barang', $idBarang)->delete();
     }
 
-    /**
-     * Baris riwayat milik satu sumber dokumen.
-     *
-     * Satu sumber bisa punya beberapa baris, misalnya detail perawatan yang
-     * statusnya pernah diubah bolak-balik, sehingga dampaknya harus dihitung dari
-     * seluruh baris tersebut, bukan dari satu jumlah dari pemanggil.
-     *
-     * @param  array<string, int|null>  $sumber
-     * @return Collection<int, RiwayatStok>
-     */
     private function barisSumber(string $idBarang, array $sumber): Collection
     {
         $query = RiwayatStok::where('id_barang', $idBarang);
@@ -175,12 +165,6 @@ class RiwayatStokService
         return $query->orderBy('id')->get(['id', 'jenis', 'jumlah']);
     }
 
-    /**
-     * Dampak bersih baris-baris yang akan dihapus terhadap stok barang.
-     * Nilai positif berarti stok bertambah dan harus dikurangi pada barang.
-     *
-     * @param  Collection<int, RiwayatStok>  $baris
-     */
     private function deltaStok(Collection $baris): int
     {
         $delta = 0;
@@ -194,12 +178,6 @@ class RiwayatStokService
         return $delta;
     }
 
-    /**
-     * Hapus baris-baris sumber lalu geser kolom stok pada baris-baris
-     * berikutnya sebesar dampak tiap baris yang dihapus.
-     *
-     * @param  Collection<int, RiwayatStok>  $baris
-     */
     private function terapkanHapus(string $idBarang, Collection $baris): int
     {
         $terhapus = RiwayatStok::whereIn('id', $baris->pluck('id'))->delete();

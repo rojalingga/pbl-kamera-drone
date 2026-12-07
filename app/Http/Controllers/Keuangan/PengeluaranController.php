@@ -81,21 +81,25 @@ class PengeluaranController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $rules = [
             'tgl_pengeluaran' => 'required|date',
             'nominal' => 'required|numeric|min:0',
             'id_kategori_transaksi' => 'required|integer|exists:kategori_transaksi,id',
             'id_rekening' => 'required|integer|exists:rekening,id',
             'lampiran' => 'nullable|file|mimes:jpeg,png,jpg,pdf',
             'keterangan' => 'nullable|string',
-        ], [
+        ];
+
+        $messages = [
             'tgl_pengeluaran.required' => 'Tanggal pengeluaran wajib diisi.',
             'nominal.required' => 'Nominal wajib diisi.',
             'nominal.numeric' => 'Nominal harus berupa angka.',
             'id_kategori_transaksi.required' => 'Kategori transaksi wajib dipilih.',
             'id_rekening.required' => 'Rekening wajib dipilih.',
             'id_rekening.exists' => 'Rekening tidak valid.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         DB::beginTransaction();
         try {
@@ -134,20 +138,24 @@ class PengeluaranController extends Controller
     {
         $data = Pengeluaran::findOrFail($id);
 
-        $request->validate([
+        $rules = [
             'tgl_pengeluaran' => 'required|date',
             'nominal' => 'required|numeric|min:0',
             'id_kategori_transaksi' => 'required|integer|exists:kategori_transaksi,id',
             'id_rekening' => 'required|integer|exists:rekening,id',
             'lampiran' => 'nullable|file|mimes:jpeg,png,jpg,pdf',
             'keterangan' => 'nullable|string',
-        ], [
+        ];
+
+        $messages = [
             'tgl_pengeluaran.required' => 'Tanggal pengeluaran wajib diisi.',
             'nominal.required' => 'Nominal wajib diisi.',
             'id_kategori_transaksi.required' => 'Kategori transaksi wajib dipilih.',
             'id_rekening.required' => 'Rekening wajib dipilih.',
             'id_rekening.exists' => 'Rekening tidak valid.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         DB::beginTransaction();
         try {

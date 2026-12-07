@@ -18,13 +18,8 @@ class LaporanExportService
 
     private const WARNA_HEADER_PDF = '#FDE3B8';
 
-    /**
-     * Waktu cetak dan nama berkas mengikuti waktu lokal Indonesia,
-     * bukan UTC default config/app.php.
-     */
     private const ZONA_WAKTU = 'Asia/Jakarta';
 
-    /** Lebar kolom No (persen) pada tabel PDF. */
     private const LEBAR_NO_PDF = 5.0;
 
     public function excel(string $namaFile, string $judul, array $kepala, array $baris): StreamedResponse
@@ -138,12 +133,6 @@ class LaporanExportService
         ]);
     }
 
-    /**
-     * Lebar tiap kolom dalam persen: kolom No sempit, sisanya dibagi rata,
-     * totalnya tepat 100% agar garis header dan isi tabel sejajar.
-     *
-     * @return array<int, float>
-     */
     private function lebarKolomPdf(int $jumlahKolom): array
     {
         if ($jumlahKolom < 1) {

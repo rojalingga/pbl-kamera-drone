@@ -29,4 +29,29 @@ class RiwayatStok extends Model
     {
         return $this->belongsTo(Barang::class, 'id_barang');
     }
+
+    public function pengadaanBarangDetail()
+    {
+        return $this->belongsTo(PengadaanBarangDetail::class, 'id_pengadaan_barang_detail');
+    }
+
+    public function sewaDetail()
+    {
+        return $this->belongsTo(SewaDetail::class, 'id_sewa_detail');
+    }
+
+    public function pengembalianDetail()
+    {
+        return $this->belongsTo(PengembalianDetail::class, 'id_pengembalian_detail');
+    }
+
+    public function perawatanDetail()
+    {
+        return $this->belongsTo(PerawatanDetail::class, 'id_perawatan_detail');
+    }
+
+    public function pembelianUnitDetail()
+    {
+        return $this->belongsTo(PembelianUnitDetail::class, 'id_pembelian_unit_detail');
+    }
 }

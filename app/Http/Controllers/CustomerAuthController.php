@@ -14,14 +14,18 @@ class CustomerAuthController extends Controller
     {
         $request->merge(['no_hp' => Customer::normalisasiNoHp($request->input('no_hp'))]);
 
-        $request->validate([
+        $rules = [
             'no_hp' => ['required', 'string', 'regex:'.Customer::POLA_NO_HP],
             'password' => ['required', 'string'],
-        ], [
+        ];
+
+        $messages = [
             'no_hp.required' => 'Nomor WhatsApp / HP wajib diisi.',
             'no_hp.regex' => 'Format nomor WhatsApp / HP tidak valid. Harus diawali 08, contoh: 081234567890.',
             'password.required' => 'Password wajib diisi.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         $noHp = (string) $request->no_hp;
 
@@ -47,7 +51,6 @@ class CustomerAuthController extends Controller
 
         $request->session()->regenerate();
 
-        /** @var Customer $customer */
         $customer = Auth::guard('customer')->user();
 
         return response()->json([
@@ -65,11 +68,13 @@ class CustomerAuthController extends Controller
     {
         $request->merge(['no_hp' => Customer::normalisasiNoHp($request->input('no_hp'))]);
 
-        $request->validate([
+        $rules = [
             'nama_lengkap' => ['required', 'string', 'max:150'],
             'no_hp' => ['required', 'string', 'max:20', 'regex:'.Customer::POLA_NO_HP, 'unique:customer,no_hp'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
-        ], [
+        ];
+
+        $messages = [
             'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
             'nama_lengkap.max' => 'Nama lengkap maksimal 150 karakter.',
             'no_hp.required' => 'Nomor WhatsApp / HP wajib diisi.',
@@ -79,7 +84,9 @@ class CustomerAuthController extends Controller
             'password.required' => 'Password wajib diisi.',
             'password.min' => 'Password minimal 6 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         $customer = Customer::create([
             'nama_lengkap' => trim((string) $request->nama_lengkap),

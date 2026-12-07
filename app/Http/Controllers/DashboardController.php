@@ -92,7 +92,6 @@ class DashboardController extends Controller
         $prevSDate = $prevStart->toDateString();
         $prevEDate = $prevEnd->toDateString();
 
-        // 1. Ringkasan Bisnis (Executive KPIs)
         $pemasukan = (float) Pemasukan::whereBetween('tgl_pemasukan', [$sDate, $eDate])->sum('nominal');
         $pengeluaran = (float) Pengeluaran::whereBetween('tgl_pengeluaran', [$sDate, $eDate])->sum('nominal');
         $profit = $pemasukan - $pengeluaran;
@@ -118,7 +117,6 @@ class DashboardController extends Controller
             ->sum(DB::raw('nominal - COALESCE(terbayar, 0)'));
         $piutangCount = Piutang::whereRaw('COALESCE(terbayar, 0) < nominal')->count();
 
-        // 2. Operasional Penyewaan (Rental Operations)
         $totalSewaPeriode = Sewa::whereBetween('tgl_sewa', [$sDate, $eDate])->count();
         $sewaBerjalan = Sewa::where('status_pembayaran', Sewa::BAYAR_CONFIRMED)
             ->whereDoesntHave('pengembalians')
@@ -130,7 +128,6 @@ class DashboardController extends Controller
         $menungguKonfirmasi = Sewa::where('status_pembayaran', Sewa::BAYAR_PENDING)->count();
         $pengembalianBelumSelesai = Pengembalian::where('status_pembayaran', 'Belum Lunas')->count();
 
-        // 3. Inventaris (Fleet & Equipment Overview)
         $totalJenisBarang = Barang::count();
         $stokTersedia = (int) Barang::sum('stok');
         $sedangDisewa = (int) SewaDetail::whereHas('sewa', function ($q) {
@@ -160,7 +157,6 @@ class DashboardController extends Controller
                 ];
             });
 
-        // 4. Keuangan (Accounts Liquidity & Periodic Charts)
         $saldoRekening = Rekening::orderBy('id')->get()->map(function ($r) {
             return [
                 'id' => $r->id,
@@ -172,10 +168,99 @@ class DashboardController extends Controller
         });
         $totalSaldoRekening = (float) Rekening::sum('saldo');
 
-        // Dynamic chart for selected period
-        $chartPeriode = $this->buildChartForPeriod($periode, $start, $end);
+        $chartCategories = [];
+        $chartPemasukan = [];
+        $chartPengeluaran = [];
+        $chartProfit = [];
 
-        // Historical 6-month trend chart
+        if ($periode === 'hari_ini') {
+            $hours = [
+                ['00:00 - 06:00', '00:00:00', '05:59:59'],
+                ['06:00 - 10:00', '06:00:00', '09:59:59'],
+                ['10:00 - 14:00', '10:00:00', '13:59:59'],
+                ['14:00 - 18:00', '14:00:00', '17:59:59'],
+                ['18:00 - 21:00', '18:00:00', '20:59:59'],
+                ['21:00 - 24:00', '21:00:00', '23:59:59'],
+            ];
+
+            foreach ($hours as $slot) {
+                $chartCategories[] = $slot[0];
+                $sDt = $start->toDateString().' '.$slot[1];
+                $eDt = $start->toDateString().' '.$slot[2];
+
+                $p = (float) Pemasukan::whereBetween('created_at', [$sDt, $eDt])->sum('nominal');
+                $e = (float) Pengeluaran::whereBetween('created_at', [$sDt, $eDt])->sum('nominal');
+
+                $chartPemasukan[] = (int) $p;
+                $chartPengeluaran[] = (int) $e;
+                $chartProfit[] = (int) ($p - $e);
+            }
+        } elseif ($periode === 'minggu_ini') {
+            for ($d = 0; $d < 7; $d++) {
+                $day = $start->copy()->addDays($d);
+                $chartCategories[] = $day->locale('id')->translatedFormat('D, j M');
+                $dateStr = $day->toDateString();
+
+                $p = (float) Pemasukan::whereDate('tgl_pemasukan', $dateStr)->sum('nominal');
+                $e = (float) Pengeluaran::whereDate('tgl_pengeluaran', $dateStr)->sum('nominal');
+
+                $chartPemasukan[] = (int) $p;
+                $chartPengeluaran[] = (int) $e;
+                $chartProfit[] = (int) ($p - $e);
+            }
+        } elseif ($periode === 'tahun_ini') {
+            for ($m = 1; $m <= 12; $m++) {
+                $monthDate = Carbon::create($start->year, $m, 1);
+                $chartCategories[] = $monthDate->locale('id')->translatedFormat('M');
+                $startM = $monthDate->copy()->startOfMonth()->toDateString();
+                $endM = $monthDate->copy()->endOfMonth()->toDateString();
+
+                $p = (float) Pemasukan::whereBetween('tgl_pemasukan', [$startM, $endM])->sum('nominal');
+                $e = (float) Pengeluaran::whereBetween('tgl_pengeluaran', [$startM, $endM])->sum('nominal');
+
+                $chartPemasukan[] = (int) $p;
+                $chartPengeluaran[] = (int) $e;
+                $chartProfit[] = (int) ($p - $e);
+            }
+        } else {
+            $diffDays = max(1, $start->diffInDays($end));
+            $segments = $diffDays <= 7 ? $diffDays : 4;
+            $step = ceil($diffDays / $segments);
+
+            for ($i = 0; $i < $segments; $i++) {
+                $segStart = $start->copy()->addDays($i * $step);
+                if ($segStart->greaterThan($end)) {
+                    break;
+                }
+                $segEnd = $start->copy()->addDays(($i + 1) * $step - 1);
+                if ($segEnd->greaterThan($end) || $i === $segments - 1) {
+                    $segEnd = $end->copy();
+                }
+
+                if ($diffDays <= 7) {
+                    $label = $segStart->locale('id')->translatedFormat('D, j M');
+                } else {
+                    $label = 'Mgg '.($i + 1).' ('.$segStart->format('j').'-'.$segEnd->locale('id')->translatedFormat('j M').')';
+                }
+
+                $chartCategories[] = $label;
+
+                $p = (float) Pemasukan::whereBetween('tgl_pemasukan', [$segStart->toDateString(), $segEnd->toDateString()])->sum('nominal');
+                $e = (float) Pengeluaran::whereBetween('tgl_pengeluaran', [$segStart->toDateString(), $segEnd->toDateString()])->sum('nominal');
+
+                $chartPemasukan[] = (int) $p;
+                $chartPengeluaran[] = (int) $e;
+                $chartProfit[] = (int) ($p - $e);
+            }
+        }
+
+        $chartPeriode = [
+            'categories' => $chartCategories,
+            'pemasukan' => $chartPemasukan,
+            'pengeluaran' => $chartPengeluaran,
+            'profit' => $chartProfit,
+        ];
+
         $chartBulanan = [
             'categories' => [],
             'pemasukan' => [],
@@ -197,7 +282,6 @@ class DashboardController extends Controller
             $chartBulanan['laba'][] = (int) ($pM - $eM);
         }
 
-        // 5. Aktivitas Terbaru
         $sewaTerbaru = Sewa::with(['customer', 'details.barang'])
             ->withExists('pengembalians')
             ->orderByDesc('created_at')
@@ -289,7 +373,6 @@ class DashboardController extends Controller
                 ];
             });
 
-        // 6. Action Items / Perhatian Owner
         $overdueRentalsList = Sewa::with(['customer', 'details.barang'])
             ->where('status_pembayaran', Sewa::BAYAR_CONFIRMED)
             ->whereDoesntHave('pengembalians')
@@ -346,7 +429,6 @@ class DashboardController extends Controller
                 ];
             });
 
-        // Top Rented Gear & Category breakdown for compatibility & insights
         $kategoriList = Kategori::all();
         $chartKategori = ['labels' => [], 'series' => []];
         $totalSewaDetail = SewaDetail::count();
@@ -428,7 +510,6 @@ class DashboardController extends Controller
                 'pending_payments' => $pendingPaymentsList,
                 'unpaid_fines' => $unpaidFinesList,
             ],
-            // Kompatibilitas props sebelumnya
             'stats' => [
                 'total_pendapatan' => $pemasukan,
                 'total_pengeluaran' => $pengeluaran,
@@ -448,106 +529,6 @@ class DashboardController extends Controller
             'sewaTerbaru' => $sewaTerbaru,
             'topBarang' => $barangStokRendah,
             'jatuhTempo' => $overdueRentalsList,
-        ];
-    }
-
-    private function buildChartForPeriod(string $periode, Carbon $start, Carbon $end): array
-    {
-        $categories = [];
-        $pemasukan = [];
-        $pengeluaran = [];
-        $profit = [];
-
-        if ($periode === 'hari_ini') {
-            // Group by hours
-            $hours = [
-                ['00:00 - 06:00', '00:00:00', '05:59:59'],
-                ['06:00 - 10:00', '06:00:00', '09:59:59'],
-                ['10:00 - 14:00', '10:00:00', '13:59:59'],
-                ['14:00 - 18:00', '14:00:00', '17:59:59'],
-                ['18:00 - 21:00', '18:00:00', '20:59:59'],
-                ['21:00 - 24:00', '21:00:00', '23:59:59'],
-            ];
-
-            foreach ($hours as $slot) {
-                $categories[] = $slot[0];
-                $sDt = $start->toDateString().' '.$slot[1];
-                $eDt = $start->toDateString().' '.$slot[2];
-
-                $p = (float) Pemasukan::whereBetween('created_at', [$sDt, $eDt])->sum('nominal');
-                $e = (float) Pengeluaran::whereBetween('created_at', [$sDt, $eDt])->sum('nominal');
-
-                $pemasukan[] = (int) $p;
-                $pengeluaran[] = (int) $e;
-                $profit[] = (int) ($p - $e);
-            }
-        } elseif ($periode === 'minggu_ini') {
-            // 7 days of this week
-            for ($d = 0; $d < 7; $d++) {
-                $day = $start->copy()->addDays($d);
-                $categories[] = $day->locale('id')->translatedFormat('D, j M');
-                $dateStr = $day->toDateString();
-
-                $p = (float) Pemasukan::whereDate('tgl_pemasukan', $dateStr)->sum('nominal');
-                $e = (float) Pengeluaran::whereDate('tgl_pengeluaran', $dateStr)->sum('nominal');
-
-                $pemasukan[] = (int) $p;
-                $pengeluaran[] = (int) $e;
-                $profit[] = (int) ($p - $e);
-            }
-        } elseif ($periode === 'tahun_ini') {
-            // 12 months
-            for ($m = 1; $m <= 12; $m++) {
-                $monthDate = Carbon::create($start->year, $m, 1);
-                $categories[] = $monthDate->locale('id')->translatedFormat('M');
-                $startM = $monthDate->copy()->startOfMonth()->toDateString();
-                $endM = $monthDate->copy()->endOfMonth()->toDateString();
-
-                $p = (float) Pemasukan::whereBetween('tgl_pemasukan', [$startM, $endM])->sum('nominal');
-                $e = (float) Pengeluaran::whereBetween('tgl_pengeluaran', [$startM, $endM])->sum('nominal');
-
-                $pemasukan[] = (int) $p;
-                $pengeluaran[] = (int) $e;
-                $profit[] = (int) ($p - $e);
-            }
-        } else {
-            // bulan_ini & custom: split into 4-5 weekly segments
-            $diffDays = max(1, $start->diffInDays($end));
-            $segments = $diffDays <= 7 ? $diffDays : 4;
-            $step = ceil($diffDays / $segments);
-
-            for ($i = 0; $i < $segments; $i++) {
-                $segStart = $start->copy()->addDays($i * $step);
-                if ($segStart->greaterThan($end)) {
-                    break;
-                }
-                $segEnd = $start->copy()->addDays(($i + 1) * $step - 1);
-                if ($segEnd->greaterThan($end) || $i === $segments - 1) {
-                    $segEnd = $end->copy();
-                }
-
-                if ($diffDays <= 7) {
-                    $label = $segStart->locale('id')->translatedFormat('D, j M');
-                } else {
-                    $label = 'Mgg '.($i + 1).' ('.$segStart->format('j').'-'.$segEnd->locale('id')->translatedFormat('j M').')';
-                }
-
-                $categories[] = $label;
-
-                $p = (float) Pemasukan::whereBetween('tgl_pemasukan', [$segStart->toDateString(), $segEnd->toDateString()])->sum('nominal');
-                $e = (float) Pengeluaran::whereBetween('tgl_pengeluaran', [$segStart->toDateString(), $segEnd->toDateString()])->sum('nominal');
-
-                $pemasukan[] = (int) $p;
-                $pengeluaran[] = (int) $e;
-                $profit[] = (int) ($p - $e);
-            }
-        }
-
-        return [
-            'categories' => $categories,
-            'pemasukan' => $pemasukan,
-            'pengeluaran' => $pengeluaran,
-            'profit' => $profit,
         ];
     }
 }

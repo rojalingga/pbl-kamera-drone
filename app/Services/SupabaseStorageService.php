@@ -23,17 +23,11 @@ class SupabaseStorageService
         $this->bucket = (string) (config('services.supabase.bucket') ?: 'rental-kamera');
     }
 
-    /**
-     * Cek apakah kredensial Supabase Storage telah dikonfigurasi.
-     */
     public function isConfigured(): bool
     {
         return ! empty($this->url) && ! empty($this->key);
     }
 
-    /**
-     * Pastikan bucket public sudah ada di Supabase Storage.
-     */
     public function ensureBucket(): bool
     {
         if (! $this->isConfigured()) {
@@ -55,7 +49,6 @@ class SupabaseStorageService
                 }
             }
 
-            // Jika belum ada, buat bucket sebagai public
             $createRes = Http::withHeaders([
                 'Authorization' => 'Bearer '.$this->key,
                 'apikey' => $this->key,
@@ -74,10 +67,6 @@ class SupabaseStorageService
         }
     }
 
-    /**
-     * Upload berkas ke Supabase Storage atau fallback ke local public assets.
-     * Mengembalikan link public URL Supabase jika berhasil, atau nama file lokal.
-     */
     public function upload(UploadedFile|string $file, string $folder = 'barang', ?string $customFilename = null): string
     {
         if ($file instanceof UploadedFile) {
@@ -95,7 +84,6 @@ class SupabaseStorageService
         $filename = $customFilename ?: (Str::random(25).'.'.$ext);
         $objectPath = trim($folder, '/').'/'.$filename;
 
-        // Coba upload ke Supabase jika terkonfigurasi
         if ($this->isConfigured()) {
             try {
                 $uploadUrl = $this->url.'/storage/v1/object/'.$this->bucket.'/'.$objectPath;
@@ -119,7 +107,6 @@ class SupabaseStorageService
             }
         }
 
-        // Fallback: simpan di direktori lokal public/assets/{$folder}
         $targetDir = public_path('assets/'.$folder);
         if (! File::isDirectory($targetDir)) {
             File::makeDirectory($targetDir, 0755, true);
@@ -129,9 +116,6 @@ class SupabaseStorageService
         return $filename;
     }
 
-    /**
-     * Hapus berkas dari Supabase Storage dan/atau filesystem lokal.
-     */
     public function delete(?string $urlOrFilename, string $folder = 'barang'): bool
     {
         if (empty($urlOrFilename)) {
@@ -158,7 +142,6 @@ class SupabaseStorageService
             }
         }
 
-        // Cek dan bersihkan juga file lokal jika ada
         $cleanFilename = basename($urlOrFilename);
         $localPath = public_path('assets/'.$folder.'/'.$cleanFilename);
         if (File::exists($localPath)) {
@@ -168,9 +151,6 @@ class SupabaseStorageService
         return true;
     }
 
-    /**
-     * Kosongkan folder tertentu di Supabase Storage (berguna untuk seeder).
-     */
     public function emptyFolder(string $folder = 'barang'): void
     {
         if (! $this->isConfigured()) {
@@ -216,9 +196,6 @@ class SupabaseStorageService
         }
     }
 
-    /**
-     * Dapatkan URL publik dari foto / lampiran (menangani Supabase URL maupun path lokal).
-     */
     public function getUrl(?string $path, string $folder = 'barang'): ?string
     {
         if (empty($path)) {
