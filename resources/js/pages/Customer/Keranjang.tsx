@@ -356,7 +356,7 @@ export default function Keranjang({ items: initialItems }: KeranjangProps) {
 
                           {/* Foto Thumbnail */}
                           <Link
-                            href={`/katalog/${barang?.id}`}
+                            href={`/katalog/${barang?.slug ?? barang?.id}`}
                             className="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-zinc-50 border border-black/8 shrink-0 p-1 flex items-center justify-center hover:opacity-90 transition-opacity"
                           >
                             <img
@@ -380,7 +380,7 @@ export default function Keranjang({ items: initialItems }: KeranjangProps) {
                             </div>
 
                             <Link
-                              href={`/katalog/${barang?.id}`}
+                              href={`/katalog/${barang?.slug ?? barang?.id}`}
                               className="text-sm sm:text-base font-extrabold text-black hover:text-brand-600 transition-colors line-clamp-1"
                             >
                               {barang?.nama_barang}

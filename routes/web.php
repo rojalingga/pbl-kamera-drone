@@ -36,7 +36,7 @@ use Inertia\Inertia;
 
 Route::get('/', [PublicCatalogController::class, 'landing'])->name('home');
 Route::get('katalog', [PublicCatalogController::class, 'index'])->name('katalog.index');
-Route::get('katalog/{id}', [PublicCatalogController::class, 'show'])->name('katalog.show');
+Route::get('katalog/{slug}', [PublicCatalogController::class, 'show'])->name('katalog.show');
 
 // Redirect legacy catalog URLs
 Route::get('catalog', fn () => redirect('/katalog', 301))->name('catalog.index');

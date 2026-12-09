@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Barang extends Model
 {
@@ -13,6 +14,7 @@ class Barang extends Model
 
     protected $fillable = [
         'nama_barang',
+        'slug',
         'id_merk',
         'id_kategori',
         'stok',
@@ -20,6 +22,32 @@ class Barang extends Model
         'harga_sewa',
         'denda_per_hari',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Barang $barang): void {
+            if ($barang->isDirty('nama_barang') || blank($barang->slug)) {
+                $barang->slug = $barang->generateUniqueSlug();
+            }
+        });
+    }
+
+    private function generateUniqueSlug(): string
+    {
+        $dasar = Str::slug((string) $this->nama_barang) ?: 'barang';
+        $slug = $dasar;
+        $urutan = 2;
+
+        while (static::query()
+            ->where('slug', $slug)
+            ->when($this->exists, fn ($query) => $query->where('id', '!=', $this->getKey()))
+            ->exists()) {
+            $slug = "{$dasar}-{$urutan}";
+            $urutan++;
+        }
+
+        return $slug;
+    }
 
     public function merk()
     {

@@ -139,9 +139,9 @@ class PublicCatalogController extends Controller
         ]);
     }
 
-    public function show(string $id): Response
+    public function show(string $slug): Response
     {
-        $barang = Barang::with(['kategori', 'merk', 'fotos'])->findOrFail($id);
+        $barang = Barang::with(['kategori', 'merk', 'fotos'])->where('slug', $slug)->firstOrFail();
 
         $related = Barang::with(['kategori', 'merk', 'fotos'])
             ->where('id_kategori', $barang->id_kategori)

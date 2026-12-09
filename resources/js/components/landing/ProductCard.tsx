@@ -32,7 +32,7 @@ export default function ProductCard({
     const formattedPrice = "Rp" + rawPrice.toLocaleString("id-ID");
     const stock = item.stok !== undefined ? Number(item.stok) : 1;
     const isAvailable = stock > 0;
-    const itemId = item.id || "all";
+    const itemSlug = item.slug || item.id || "all";
 
     const photoRef = useRef<HTMLImageElement>(null);
     const [isPhotoLoaded, setIsPhotoLoaded] = useState(false);
@@ -56,7 +56,7 @@ export default function ProductCard({
             className={`${className} transition-transform duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02]`}
         >
             <Link
-                href={`/katalog/${itemId}`}
+                href={`/katalog/${itemSlug}`}
                 className={`group flex flex-col rounded-[28px] overflow-hidden transition-all duration-300 relative border ${
                     isDark
                         ? "bg-zinc-900/90 border-white/10 hover:border-brand-500/60 shadow-lg hover:shadow-brand-500/10"

@@ -9,6 +9,7 @@ use App\Models\Merk;
 use App\Services\SupabaseStorageService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 
 class BarangSeeder extends Seeder
 {
@@ -144,6 +145,7 @@ class BarangSeeder extends Seeder
             $barang = Barang::firstOrCreate(
                 ['nama_barang' => $item['nama_barang']],
                 [
+                    'slug' => Str::slug($item['nama_barang']),
                     'id_merk' => $item['id_merk'],
                     'id_kategori' => $item['id_kategori'],
                     'stok' => $item['stok'],
