@@ -29,6 +29,7 @@ interface CartItem {
   tgl_akhir_sewa: string | null;
   barang: {
     id: string;
+    slug?: string;
     nama_barang: string;
     harga_sewa: number;
     stok: number;
