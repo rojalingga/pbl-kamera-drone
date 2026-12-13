@@ -81,7 +81,7 @@ export default function Footer() {
                 className="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center transition-all duration-200 hover:bg-brand-500 hover:border-brand-500 hover:scale-105 group"
               >
                 <img
-                  src="/assets/img/Instagram.png"
+                  src="/assets/img/instagram.png"
                   alt="Instagram"
                   className="w-5 h-5 object-contain brightness-0 invert opacity-80 group-hover:opacity-100 transition-opacity"
                 />
@@ -107,7 +107,7 @@ export default function Footer() {
                 className="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center transition-all duration-200 hover:bg-brand-500 hover:border-brand-500 hover:scale-105 group"
               >
                 <img
-                  src="/assets/img/Twitter.png"
+                  src="/assets/img/twitter.png"
                   alt="Twitter"
                   className="w-5 h-5 object-contain brightness-0 invert opacity-80 group-hover:opacity-100 transition-opacity"
                 />
