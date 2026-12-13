@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { router } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 
@@ -164,9 +165,7 @@ export default function EquipmentCategories({ isDark = false }: EquipmentCategor
                     show: { opacity: 1, x: 0, transition: { duration: 0.8, ease: [0.23, 1, 0.32, 1] } }
                   }}
                   onMouseEnter={() => setActiveIndex(index)}
-                  onClick={() => {
-                    window.location.href = '/katalog';
-                  }}
+                  onClick={() => router.visit('/katalog')}
                   className={`py-6 md:py-8 cursor-pointer transition-colors duration-700 border-b group flex items-center ${
                     isDark ? 'border-white/10' : 'border-black/10'
                   } ${index === 0 ? 'border-t' : ''}`}
