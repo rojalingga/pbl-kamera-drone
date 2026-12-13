@@ -105,7 +105,7 @@ export default function WhyChooseUs({ isDark = false }: WhyChooseUsProps) {
                 isDark ? 'bg-white/5 border-white/10' : 'bg-white border-black/5'
               }`}>
                 <div className="w-full aspect-[4/3] relative overflow-hidden">
-                  <img src={item.image} alt={item.imageAlt} className="w-full h-full object-cover hover:scale-105 transition-transform duration-700" />
+                  <img src={item.image} alt={item.imageAlt} loading="lazy" decoding="async" className="w-full h-full object-cover hover:scale-105 transition-transform duration-700" />
                   <div className="absolute inset-0 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.05)] pointer-events-none rounded-[2rem]" />
                 </div>
                 <div className="p-6 sm:p-8 flex flex-col gap-2">
@@ -169,6 +169,8 @@ export default function WhyChooseUs({ isDark = false }: WhyChooseUsProps) {
                     key={item.image}
                     src={item.image}
                     alt={item.imageAlt}
+                    loading="lazy"
+                    decoding="async"
                     className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-in-out ${
                       active === i ? 'opacity-100 z-10' : 'opacity-0 z-0'
                     }`}

@@ -72,6 +72,8 @@ export default function ProductCard({
                                 src={photoUrl ?? ""}
                                 alt={title}
                                 loading="lazy"
+                                decoding="async"
+                                loading="lazy"
                                 onLoad={() => setIsPhotoLoaded(true)}
                                 onError={() => setHasPhotoError(true)}
                                 className={`w-full h-full object-cover group-hover:scale-[1.03] transition-all duration-500 ease-out ${

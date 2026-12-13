@@ -76,6 +76,8 @@ export default function Hero({ onScrollToUnitUnggulan, isDark = false }: HeroPro
               <img
                 src="/assets/img/Hero.png"
                 alt="SkyLens Equipment"
+                fetchPriority="high"
+                decoding="async"
                 className="w-full h-auto object-contain drop-shadow-2xl select-none"
               />
             </div>

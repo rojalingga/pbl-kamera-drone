@@ -132,6 +132,8 @@ export default function EquipmentCategories({ isDark = false }: EquipmentCategor
                     <img
                       src={cat.image}
                       alt={cat.title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover rounded-3xl"
                     />
                   </div>
@@ -176,6 +178,8 @@ export default function EquipmentCategories({ isDark = false }: EquipmentCategor
                     <img 
                       src={cat.image} 
                       alt={cat.title} 
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover rounded-2xl" 
                     />
                   </div>

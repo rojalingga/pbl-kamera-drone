@@ -11,11 +11,10 @@ use Symfony\Component\HttpFoundation\Response;
 class CheckMenuPermission
 {
     /**
-     * Tolak permintaan ke halaman yang tidak diizinkan untuk user yang sedang login.
+     * Tolak permintaan ke halaman atau aksi yang tidak diizinkan untuk user yang sedang login.
      *
-     * Route yang nama routenya tidak terdaftar di tabel `menu` (misalnya endpoint
-     * `*.edit`, `*.data`, atau `admin.logout`) dibiarkan lewat supaya middleware
-     * tidak memblokir endpoint pendukung halaman yang memang tidak punya izin.
+     * Route CRUD (*.store, *.update, *.destroy) dan endpoint pendukung (*.data, *.edit, dll.)
+     * dipetakan ke menu induknya (*.index) dan kolom izin yang sesuai (lihat/tambah/edit/hapus).
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -26,7 +25,9 @@ class CheckMenuPermission
             return $next($request);
         }
 
-        $menu = Menu::where('route_name', $routeName)->first();
+        [$menuRouteName, $permissionColumn] = $this->resolveMenuAndPermission($routeName);
+
+        $menu = Menu::where('route_name', $menuRouteName)->first();
 
         if (! $menu) {
             return $next($request);
@@ -36,8 +37,53 @@ class CheckMenuPermission
             ->where('id_menu', $menu->id)
             ->first();
 
-        abort_if($hakAkses && (int) $hakAkses->lihat !== 1, 403, 'Anda tidak memiliki hak akses untuk membuka halaman ini.');
+        abort_if(
+            $hakAkses && (int) $hakAkses->{$permissionColumn} !== 1,
+            403,
+            'Anda tidak memiliki hak akses untuk membuka halaman atau melakukan aksi ini.'
+        );
 
         return $next($request);
+    }
+
+    /**
+     * Memetakan nama route ke route_name di tabel `menu` dan kolom izin pada `hak_akses`.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function resolveMenuAndPermission(string $routeName): array
+    {
+        $specialMap = [
+            'perawatan-detail.status' => ['perawatan.index', 'edit'],
+            'admin.getHakAkses' => ['hak-akses.index', 'lihat'],
+            'admin.updateHakAkses' => ['hak-akses.index', 'edit'],
+            'pembayaran.show' => ['sewa.index', 'lihat'],
+            'pembayaran.store' => ['sewa.index', 'tambah'],
+            'pembayaran.confirm' => ['sewa.index', 'edit'],
+            'pembayaran.simulate' => ['sewa.index', 'edit'],
+            'pembayaran.showDenda' => ['pengembalian.index', 'lihat'],
+            'pembayaran.storeDenda' => ['pengembalian.index', 'tambah'],
+        ];
+
+        if (isset($specialMap[$routeName])) {
+            return $specialMap[$routeName];
+        }
+
+        if (! str_contains($routeName, '.')) {
+            return [$routeName, 'lihat'];
+        }
+
+        [$prefix, $action] = explode('.', $routeName, 2);
+
+        $permissionColumn = match ($action) {
+            'store' => 'tambah',
+            'update' => 'edit',
+            'destroy' => 'hapus',
+            default => 'lihat',
+        };
+
+        $targetMenuRoute = $action === 'index' ? $routeName : $prefix.'.index';
+
+        return [$targetMenuRoute, $permissionColumn];
     }
 }

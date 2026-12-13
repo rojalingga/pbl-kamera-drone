@@ -23,7 +23,6 @@ use App\Http\Controllers\MasterData\RekeningController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Pengaturan\HakAksesController;
 use App\Http\Controllers\Pengaturan\PenggunaController;
-use App\Http\Controllers\Pengaturan\RoleUserController;
 use App\Http\Controllers\PublicCatalogController;
 use App\Http\Controllers\Transaksi\PembayaranController;
 use App\Http\Controllers\Transaksi\PembelianUnitController;
@@ -151,10 +150,6 @@ Route::middleware(['auth', CheckMenuPermission::class])->prefix('admin')->group(
         Route::get('hak-akses', [HakAksesController::class, 'index'])->name('hak-akses.index');
         Route::get('get-hak-akses', [HakAksesController::class, 'getHakAkses'])->name('admin.getHakAkses');
         Route::put('update-hak-akses', [HakAksesController::class, 'updateHakAkses'])->name('admin.updateHakAkses');
-
-        Route::get('role-user', [RoleUserController::class, 'index'])->name('role-user.index');
-        Route::get('get-role-user', [RoleUserController::class, 'getRoleUser'])->name('admin.getRoleUser');
-        Route::put('update-role-user', [RoleUserController::class, 'updateRoleUser'])->name('admin.updateRoleUser');
     });
 
     Route::post('logout', [AuthController::class, 'logout'])->name('admin.logout');

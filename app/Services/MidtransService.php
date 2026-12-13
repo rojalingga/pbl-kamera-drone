@@ -71,9 +71,7 @@ class MidtransService
             ],
         ];
 
-        $response = CoreApi::charge($params);
-
-        return (array) $response;
+        return $this->chargeQris($params, $orderId);
     }
 
     public function createQrisPayment(Sewa $sewa, string $orderId): array
@@ -96,9 +94,31 @@ class MidtransService
             ],
         ];
 
-        $response = CoreApi::charge($params);
+        return $this->chargeQris($params, $orderId);
+    }
 
-        return (array) $response;
+    /**
+     * Memanggil Midtrans CoreApi::charge untuk QRIS dengan guard bila serverKey belum dikonfigurasi.
+     */
+    private function chargeQris(array $params, string $orderId): array
+    {
+        if (blank(Config::$serverKey)) {
+            if (app()->environment('testing')) {
+                return [
+                    'transaction_id' => 'TEST-TRX-'.strtoupper(Str::random(8)),
+                    'order_id' => $orderId,
+                    'transaction_status' => 'pending',
+                    'qr_string' => 'TEST-QRIS-'.$orderId,
+                    'actions' => [
+                        ['name' => 'generate-qr-code', 'url' => 'https://api.sandbox.midtrans.com/v2/qris/test/qr-code'],
+                    ],
+                ];
+            }
+
+            throw new \RuntimeException('Konfigurasi payment gateway Midtrans belum diatur. Silakan hubungi administrator.');
+        }
+
+        return (array) CoreApi::charge($params);
     }
 
     public function ambilQrUrl(array $response): ?string
