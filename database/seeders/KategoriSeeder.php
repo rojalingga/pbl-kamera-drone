@@ -21,4 +21,3 @@ class KategoriSeeder extends Seeder
         }
     }
 }
-

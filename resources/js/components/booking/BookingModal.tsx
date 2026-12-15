@@ -25,12 +25,17 @@ export default function BookingModal({
   barang,
   onSuccess,
 }: BookingModalProps) {
-  if (!isOpen || !barang) return null;
+  const formatLocalDate = (d: Date) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = formatLocalDate(new Date());
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
-  const tomorrowStr = tomorrow.toISOString().split('T')[0];
+  const tomorrowStr = formatLocalDate(tomorrow);
 
   const [tglSewa, setTglSewa] = useState<string>(todayStr);
   const [tglAkhirSewa, setTglAkhirSewa] = useState<string>(tomorrowStr);
@@ -49,6 +54,8 @@ export default function BookingModal({
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     return Math.max(1, diffDays);
   }, [tglSewa, tglAkhirSewa]);
+
+  if (!isOpen || !barang) return null;
 
   const totalRentalPrice = pricePerDay * quantity * rentalDays;
 
@@ -92,7 +99,9 @@ export default function BookingModal({
 
   const photoUrl =
     barang.fotos && barang.fotos.length > 0
-      ? `/assets/barang/${barang.fotos[0].foto}`
+      ? barang.fotos[0].foto.startsWith('http')
+        ? barang.fotos[0].foto
+        : `/assets/barang/${barang.fotos[0].foto}`
       : '/assets/img/1 Kamera.jpg';
 
   return (
@@ -165,9 +174,9 @@ export default function BookingModal({
                   if (!dateStr) return;
                   setTglSewa(dateStr);
                   if (new Date(dateStr) >= new Date(tglAkhirSewa)) {
-                    const next = new Date(dateStr);
+                    const next = new Date(`${dateStr}T00:00:00`);
                     next.setDate(next.getDate() + 1);
-                    setTglAkhirSewa(next.toISOString().split('T')[0]);
+                    setTglAkhirSewa(formatLocalDate(next));
                   }
                 }}
               />

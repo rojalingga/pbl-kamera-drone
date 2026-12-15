@@ -20,7 +20,7 @@ export default function QrisPaymentModal({
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
-  const pollTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const fetchPayment = async () => {
     if (!sewaId) return;
@@ -35,6 +35,9 @@ export default function QrisPaymentModal({
           setIsSuccess(true);
           if (pollTimerRef.current) clearInterval(pollTimerRef.current);
         }
+      } else if (res.data.status === 'expired') {
+        setError(res.data.message || 'Waktu pembayaran QRIS telah habis.');
+        if (pollTimerRef.current) clearInterval(pollTimerRef.current);
       }
     } catch (err: any) {
       setError(err.response?.data?.message || 'Gagal memuat detail pembayaran.');
@@ -120,7 +123,7 @@ export default function QrisPaymentModal({
             <div className="w-full bg-black/5 rounded-2xl p-4 mb-6 flex justify-between items-center text-sm">
               <span className="text-black/60">Total Terbayar:</span>
               <span className="font-bold text-brand-600 text-lg">
-                Rp{sewa?.total_biaya}
+                Rp{Number(sewa?.total_biaya ?? 0).toLocaleString('id-ID')}
               </span>
             </div>
 
@@ -160,7 +163,7 @@ export default function QrisPaymentModal({
             <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-brand-50 border border-brand-200/60 mb-5">
               <span className="text-xs text-black/60">Total Biaya:</span>
               <span className="text-base sm:text-lg font-black text-brand-600">
-                Rp{sewa?.total_biaya}
+                Rp{Number(sewa?.total_biaya ?? 0).toLocaleString('id-ID')}
               </span>
             </div>
 

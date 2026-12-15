@@ -25,7 +25,7 @@ class AuthController extends Controller
 
         $messages = [
             'username.required' => 'Username wajib diisi.',
-            'usernamecomposer.exists' => 'User tidak ditemukan.',
+            'username.exists' => 'User tidak ditemukan.',
             'password.required' => 'Password wajib diisi.',
         ];
 

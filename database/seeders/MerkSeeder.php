@@ -23,4 +23,3 @@ class MerkSeeder extends Seeder
         }
     }
 }
-

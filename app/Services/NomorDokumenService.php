@@ -67,7 +67,7 @@ class NomorDokumenService
         return 'Pembayaran Perawatan #'.($perawatan->no_kwitansi ?? '-')
             .' tanggal '.$perawatan->tgl_perawatan?->locale('id')->translatedFormat('j F Y')
             .' dibayarkan pada '.$tgl
-            .' oleh '.($perawatan->user?->name ?? '-')
+            .' oleh '.($perawatan->user?->nama_lengkap ?? '-')
             .' dengan nominal Rp.'.number_format($nominal, 0, ',', '.')
             .' di rekening '.($rekening?->nama_rek ?? '-');
     }

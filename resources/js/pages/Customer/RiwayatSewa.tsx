@@ -258,7 +258,11 @@ export default function RiwayatSewa({ sewas = [], isLocal = true }: RiwayatSewaP
                     <div className="py-4 space-y-3">
                       {sewa.details?.map((detail: any) => {
                         const fotoName = detail.barang?.fotos?.[0]?.foto;
-                        const fotoUrl = fotoName ? `/assets/barang/${fotoName}` : null;
+                        const fotoUrl = fotoName
+                          ? fotoName.startsWith('http')
+                            ? fotoName
+                            : `/assets/barang/${fotoName}`
+                          : null;
 
                         return (
                           <div

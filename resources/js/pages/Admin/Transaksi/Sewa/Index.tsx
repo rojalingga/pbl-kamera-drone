@@ -33,12 +33,12 @@ import {
 import { Printer } from "lucide-react";
 
 interface CustomerItem {
-  id: number;
+  id: string;
   nama_lengkap: string;
 }
 
 interface BarangItem {
-  id: number;
+  id: string;
   nama_barang: string;
   harga_sewa: string | number | null;
   stok?: number | null;
@@ -50,7 +50,7 @@ interface SewaRow {
   no_sewa: string | null;
   tgl_sewa: string | null;
   tgl_akhir_sewa: string | null;
-  id_customer: number | null;
+  id_customer: string | null;
   total_biaya: string | number | null;
   foto_jaminan: string | null;
   id_users: number | null;
@@ -138,12 +138,12 @@ export default function SewaIndex({
   const [currentPage, setCurrentPage] = useState<number>(1);
 
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [isLunas, setIsLunas] = useState(false);
 
   const isRowLunas = (status?: string | null) => status === "Confirmed";
   const [modalTitle, setModalTitle] = useState<string>("Tambah Sewa");
-  const [primaryId, setPrimaryId] = useState<number | null>(null);
+  const [primaryId, setPrimaryId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
 
@@ -247,7 +247,7 @@ export default function SewaIndex({
     setIsModalOpen(true);
   };
 
-  const handleOpenEditModal = async (id: number) => {
+  const handleOpenEditModal = async (id: string) => {
     resetForm();
     setEditingId(id);
 
@@ -423,7 +423,7 @@ export default function SewaIndex({
     }
   };
 
-  const handleDelete = (id: number, label: string) => {
+  const handleDelete = (id: string, label: string) => {
     confirmDelete({
       message: `Sewa "${label}" akan dihapus secara permanen! Stok barang akan dikembalikan, pembayaran dan pemasukan terkait ikut dihapus.`,
       url: `/admin/transaksi/sewa/${id}`,
@@ -461,7 +461,7 @@ export default function SewaIndex({
     }
   };
 
-  const handleInitiatePayment = async (sewaId: number, metode: "qris" | "cash" | "transfer") => {
+  const handleInitiatePayment = async (sewaId: string, metode: "qris" | "cash" | "transfer") => {
     setPaymentLoading(true);
     setPaymentError("");
     try {
@@ -597,7 +597,7 @@ export default function SewaIndex({
     fetchData();
   };
 
-  const handleOpenReceiptModal = async (sewaId: number) => {
+  const handleOpenReceiptModal = async (sewaId: string) => {
     setIsReceiptModalOpen(true);
     setReceiptLoading(true);
     setReceiptError("");

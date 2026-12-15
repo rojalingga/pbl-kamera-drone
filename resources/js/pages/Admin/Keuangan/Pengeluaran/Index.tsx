@@ -285,9 +285,7 @@ export default function PengeluaranIndex({
 
   const perawatanOptions = (perawatans ?? []).map((row) => ({
     value: String(row.id),
-    label: `#${row.id}${
-      row.keterangan ? ` - ${row.keterangan.slice(0, 40)}` : ""
-    }`,
+    label: `#${row.id}`,
   }));
 
   const showActionColumn = permissions?.edit === 1 || permissions?.hapus === 1;

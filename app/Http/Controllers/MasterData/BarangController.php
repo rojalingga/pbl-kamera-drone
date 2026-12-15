@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\MasterData;
 
 use App\Http\Controllers\Controller;
@@ -31,20 +32,20 @@ class BarangController extends Controller
 
             return DataTables::of($data)->escapeColumns([])
                 ->addIndexColumn()
-                ->editColumn('harga_sewa', fn($row) => number_format((float) ($row->harga_sewa ?? 0), 0, ',', '.'))
-                ->editColumn('merk', fn($row) => $row->merk?->merk ?? '-')
-                ->editColumn('kategori', fn($row) => $row->kategori?->kategori ?? '-')
-                ->addColumn('jumlah_foto', fn($row) => $row->fotos->count())
+                ->editColumn('harga_sewa', fn ($row) => number_format((float) ($row->harga_sewa ?? 0), 0, ',', '.'))
+                ->editColumn('merk', fn ($row) => $row->merk?->merk ?? '-')
+                ->editColumn('kategori', fn ($row) => $row->kategori?->kategori ?? '-')
+                ->addColumn('jumlah_foto', fn ($row) => $row->fotos->count())
                 ->addColumn('action', function ($row) use ($permissions) {
                     $btn = '<div class="d-flex justify-content-center">';
 
                     if ($permissions['edit']) {
-                        $btn .= '<button class="btn btn-primary btn-sm mx-1 edit-button" data-id="' . e($row->id) . '" data-url="' . e(route('barang.edit', $row->id)) . '">Edit</button>';
+                        $btn .= '<button class="btn btn-primary btn-sm mx-1 edit-button" data-id="'.e($row->id).'" data-url="'.e(route('barang.edit', $row->id)).'">Edit</button>';
                     }
 
                     if ($permissions['hapus']) {
-                        $btn .= '<form action="' . e(route('barang.destroy', $row->id)) . '" method="POST" style="display:inline;">'
-                        . csrf_field() . method_field('DELETE') . '
+                        $btn .= '<form action="'.e(route('barang.destroy', $row->id)).'" method="POST" style="display:inline;">'
+                        .csrf_field().method_field('DELETE').'
                         <button type="submit" class="delete-button btn btn-danger btn-sm mx-1">Hapus</button>
                         </form>';
                     }
@@ -57,7 +58,7 @@ class BarangController extends Controller
                 ->make(true);
         }
 
-        $merks     = Merk::orderBy('merk')->get();
+        $merks = Merk::orderBy('merk')->get();
         $kategoris = Kategori::orderBy('kategori')->get();
 
         return Inertia::render('Admin/MasterData/Barang/Index', compact('permissions', 'merks', 'kategoris'));
@@ -75,32 +76,32 @@ class BarangController extends Controller
         $this->formatHargaSewa($request);
 
         $rules = [
-            'nama_barang'    => 'required|string|max:150',
-            'id_merk'        => 'required|integer|exists:merk,id',
-            'id_kategori'    => 'required|integer|exists:kategori,id',
-            'keterangan'     => 'nullable|string',
-            'harga_sewa'     => 'required|numeric|min:0',
+            'nama_barang' => 'required|string|max:150',
+            'id_merk' => 'required|integer|exists:merk,id',
+            'id_kategori' => 'required|integer|exists:kategori,id',
+            'keterangan' => 'nullable|string',
+            'harga_sewa' => 'required|numeric|min:0',
             'denda_per_hari' => 'nullable|numeric|min:0',
-            'foto'           => 'required|array|min:1',
-            'foto.*'         => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'foto' => 'required|array|min:1',
+            'foto.*' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
         ];
 
         $messages = [
-            'nama_barang.required'   => 'Nama barang wajib diisi.',
-            'id_merk.required'       => 'Merk wajib dipilih.',
-            'id_merk.exists'         => 'Merk tidak valid.',
-            'id_kategori.required'   => 'Kategori wajib dipilih.',
-            'id_kategori.exists'     => 'Kategori tidak valid.',
-            'harga_sewa.required'    => 'Harga sewa wajib diisi.',
-            'harga_sewa.numeric'     => 'Harga sewa harus berupa angka.',
+            'nama_barang.required' => 'Nama barang wajib diisi.',
+            'id_merk.required' => 'Merk wajib dipilih.',
+            'id_merk.exists' => 'Merk tidak valid.',
+            'id_kategori.required' => 'Kategori wajib dipilih.',
+            'id_kategori.exists' => 'Kategori tidak valid.',
+            'harga_sewa.required' => 'Harga sewa wajib diisi.',
+            'harga_sewa.numeric' => 'Harga sewa harus berupa angka.',
             'denda_per_hari.numeric' => 'Denda per hari harus berupa angka.',
-            'denda_per_hari.min'     => 'Denda per hari tidak boleh negatif.',
-            'foto.required'          => 'Foto wajib diupload minimal 1.',
-            'foto.min'               => 'Foto wajib diupload minimal 1.',
-            'foto.*.required'        => 'Foto tidak boleh kosong.',
-            'foto.*.image'           => 'Foto harus berupa gambar valid.',
-            'foto.*.mimes'           => 'Foto harus berformat jpeg, png, jpg, atau webp.',
-            'foto.*.max'             => 'Ukuran foto maksimal 2MB.',
+            'denda_per_hari.min' => 'Denda per hari tidak boleh negatif.',
+            'foto.required' => 'Foto wajib diupload minimal 1.',
+            'foto.min' => 'Foto wajib diupload minimal 1.',
+            'foto.*.required' => 'Foto tidak boleh kosong.',
+            'foto.*.image' => 'Foto harus berupa gambar valid.',
+            'foto.*.mimes' => 'Foto harus berformat jpeg, png, jpg, atau webp.',
+            'foto.*.max' => 'Ukuran foto maksimal 2MB.',
         ];
 
         $request->validate($rules, $messages);
@@ -110,12 +111,12 @@ class BarangController extends Controller
             $filenames = $this->simpanFoto($request->file('foto', []));
 
             $barang = Barang::create([
-                'nama_barang'    => $request->nama_barang,
-                'id_merk'        => $request->id_merk,
-                'id_kategori'    => $request->id_kategori,
-                'stok'           => 0,
-                'keterangan'     => $request->keterangan,
-                'harga_sewa'     => $request->harga_sewa,
+                'nama_barang' => $request->nama_barang,
+                'id_merk' => $request->id_merk,
+                'id_kategori' => $request->id_kategori,
+                'stok' => 0,
+                'keterangan' => $request->keterangan,
+                'harga_sewa' => $request->harga_sewa,
                 'denda_per_hari' => $request->denda_per_hari !== null && $request->denda_per_hari !== ''
                     ? (int) $request->denda_per_hari
                     : null,
@@ -124,7 +125,7 @@ class BarangController extends Controller
             foreach ($filenames as $filename) {
                 FotoBarang::create([
                     'id_barang' => $barang->id,
-                    'foto'      => $filename,
+                    'foto' => $filename,
                 ]);
             }
 
@@ -133,7 +134,7 @@ class BarangController extends Controller
             return response()->json(['status' => 'success', 'id' => $barang->id]);
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Error creating barang: ' . $e->getMessage());
+            Log::error('Error creating barang: '.$e->getMessage());
 
             return response()->json(['status' => 'error', 'error' => $e->getMessage()], 500);
         }
@@ -146,33 +147,33 @@ class BarangController extends Controller
         $this->formatHargaSewa($request);
 
         $rules = [
-            'nama_barang'     => 'required|string|max:150',
-            'id_merk'         => 'required|integer|exists:merk,id',
-            'id_kategori'     => 'required|integer|exists:kategori,id',
-            'keterangan'      => 'nullable|string',
-            'harga_sewa'      => 'required|numeric|min:0',
-            'denda_per_hari'  => 'nullable|numeric|min:0',
-            'foto'            => 'nullable|array',
-            'foto.*'          => 'image|mimes:jpeg,png,jpg,webp|max:2048',
-            'existing_foto'   => 'nullable|array',
+            'nama_barang' => 'required|string|max:150',
+            'id_merk' => 'required|integer|exists:merk,id',
+            'id_kategori' => 'required|integer|exists:kategori,id',
+            'keterangan' => 'nullable|string',
+            'harga_sewa' => 'required|numeric|min:0',
+            'denda_per_hari' => 'nullable|numeric|min:0',
+            'foto' => 'nullable|array',
+            'foto.*' => 'image|mimes:jpeg,png,jpg,webp|max:2048',
+            'existing_foto' => 'nullable|array',
             'existing_foto.*' => 'integer|exists:foto_barang,id',
         ];
 
         $messages = [
-            'nama_barang.required'   => 'Nama barang wajib diisi.',
-            'id_merk.required'       => 'Merk wajib dipilih.',
-            'id_merk.exists'         => 'Merk tidak valid.',
-            'id_kategori.required'   => 'Kategori wajib dipilih.',
-            'id_kategori.exists'     => 'Kategori tidak valid.',
-            'harga_sewa.required'    => 'Harga sewa wajib diisi.',
-            'harga_sewa.numeric'     => 'Harga sewa harus berupa angka.',
+            'nama_barang.required' => 'Nama barang wajib diisi.',
+            'id_merk.required' => 'Merk wajib dipilih.',
+            'id_merk.exists' => 'Merk tidak valid.',
+            'id_kategori.required' => 'Kategori wajib dipilih.',
+            'id_kategori.exists' => 'Kategori tidak valid.',
+            'harga_sewa.required' => 'Harga sewa wajib diisi.',
+            'harga_sewa.numeric' => 'Harga sewa harus berupa angka.',
             'denda_per_hari.numeric' => 'Denda per hari harus berupa angka.',
-            'denda_per_hari.min'     => 'Denda per hari tidak boleh negatif.',
-            'foto.array'             => 'Foto tidak valid.',
-            'foto.*.image'           => 'Foto harus berupa gambar valid.',
-            'foto.*.mimes'           => 'Foto harus berformat jpeg, png, jpg, atau webp.',
-            'foto.*.max'             => 'Ukuran foto maksimal 2MB.',
-            'existing_foto.array'    => 'Data foto lama tidak valid.',
+            'denda_per_hari.min' => 'Denda per hari tidak boleh negatif.',
+            'foto.array' => 'Foto tidak valid.',
+            'foto.*.image' => 'Foto harus berupa gambar valid.',
+            'foto.*.mimes' => 'Foto harus berformat jpeg, png, jpg, atau webp.',
+            'foto.*.max' => 'Ukuran foto maksimal 2MB.',
+            'existing_foto.array' => 'Data foto lama tidak valid.',
         ];
 
         $request->validate($rules, $messages);
@@ -183,24 +184,24 @@ class BarangController extends Controller
         if ($totalFoto === 0) {
             return response()->json([
                 'message' => 'Foto wajib diupload minimal 1.',
-                'errors'  => ['foto' => ['Foto wajib diupload minimal 1.']],
+                'errors' => ['foto' => ['Foto wajib diupload minimal 1.']],
             ], 422);
         }
 
         DB::beginTransaction();
         try {
             $data->update([
-                'nama_barang'    => $request->nama_barang,
-                'id_merk'        => $request->id_merk,
-                'id_kategori'    => $request->id_kategori,
-                'keterangan'     => $request->keterangan,
-                'harga_sewa'     => $request->harga_sewa,
+                'nama_barang' => $request->nama_barang,
+                'id_merk' => $request->id_merk,
+                'id_kategori' => $request->id_kategori,
+                'keterangan' => $request->keterangan,
+                'harga_sewa' => $request->harga_sewa,
                 'denda_per_hari' => $request->denda_per_hari !== null && $request->denda_per_hari !== ''
                     ? (int) $request->denda_per_hari
                     : null,
             ]);
 
-            $finalFotos    = [];
+            $finalFotos = [];
             $existingFotos = $request->input('existing_foto', []);
             $uploadedFotos = $request->file('foto', []);
 
@@ -218,7 +219,7 @@ class BarangController extends Controller
                 $finalFotos[] = $filename;
             }
 
-            $oldFotos     = FotoBarang::where('id_barang', $data->id)->pluck('foto')->toArray();
+            $oldFotos = FotoBarang::where('id_barang', $data->id)->pluck('foto')->toArray();
             $removedFotos = array_diff($oldFotos, $finalFotos);
 
             foreach ($removedFotos as $removedFoto) {
@@ -230,7 +231,7 @@ class BarangController extends Controller
             foreach ($finalFotos as $filename) {
                 FotoBarang::create([
                     'id_barang' => $data->id,
-                    'foto'      => $filename,
+                    'foto' => $filename,
                 ]);
             }
 
@@ -239,7 +240,7 @@ class BarangController extends Controller
             return response()->json(['status' => 'success']);
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Error updating barang: ' . $e->getMessage());
+            Log::error('Error updating barang: '.$e->getMessage());
 
             return response()->json(['status' => 'error', 'error' => $e->getMessage()], 500);
         }
@@ -266,7 +267,7 @@ class BarangController extends Controller
             return response()->json(['status' => 'success']);
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Error deleting barang: ' . $e->getMessage());
+            Log::error('Error deleting barang: '.$e->getMessage());
 
             return response()->json(['status' => 'error', 'error' => $e->getMessage()], 500);
         }

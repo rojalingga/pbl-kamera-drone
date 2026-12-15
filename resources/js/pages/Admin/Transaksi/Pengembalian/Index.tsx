@@ -222,7 +222,7 @@ export default function PengembalianIndex({
     if (!tglAkhir || !tglKembali) return 0;
     const akhir = new Date(tglAkhir);
     const kembali = new Date(tglKembali);
-    const selisih = Math.floor((kembali - akhir) / 86400000);
+    const selisih = Math.floor((kembali.getTime() - akhir.getTime()) / 86400000);
     return selisih > 0 ? selisih : 0;
   };
 
@@ -606,7 +606,7 @@ export default function PengembalianIndex({
     }
   };
 
-  const handleSelectMetodeBayar = async (metode: string) => {
+  const handleSelectMetodeBayar = async (metode: 'qris' | 'cash' | 'transfer') => {
     setMetodeBayar(metode);
     if (!bayarState.pengembalian) return;
     if (bayarState.pembayaran?.metode_pembayaran === metode && bayarState.pembayaran?.transaction_status === 'pending') {

@@ -7,7 +7,7 @@ use App\Models\Pembayaran;
 use App\Models\PembelianUnit;
 use App\Models\PengadaanBarang;
 use App\Models\Pengembalian;
-use App\Models\PerawatanBarang;
+use App\Models\Perawatan;
 use App\Models\Piutang;
 use App\Models\Rekening;
 use App\Models\RiwayatSaldo;
@@ -450,7 +450,7 @@ class GeminiService
         }
 
         if ($status) {
-            $query->where('status', $status);
+            $query->where('status_pembayaran', $status);
         }
 
         $sewas = $query->limit(min(20, max(1, $limit)))->get();
@@ -537,11 +537,10 @@ class GeminiService
             'pengembalian' => $sewa->pengembalians->map(fn ($p) => [
                 'tgl_pengembalian' => $p->tgl_pengembalian ? Carbon::parse($p->tgl_pengembalian)->locale('id')->isoFormat('D MMM Y') : '-',
                 'total_denda' => 'Rp '.number_format((float) ($p->total_denda ?? 0), 0, ',', '.'),
-                'status' => $p->status ?? '-',
+                'status' => $p->status_pembayaran ?? '-',
                 'kondisi_barang' => $p->details->map(fn ($pd) => [
                     'barang' => $pd->sewaDetail?->barang?->nama_barang ?? '-',
                     'qty' => $pd->qty_pengembalian,
-                    'status' => $pd->status ?? 'baik',
                     'keterangan' => $pd->keterangan ?? '-',
                 ])->toArray(),
             ])->toArray(),
@@ -605,7 +604,6 @@ class GeminiService
                 'kondisi_barang' => $p->details->map(fn ($d) => [
                     'barang' => $d->sewaDetail?->barang?->nama_barang ?? '-',
                     'qty' => $d->qty_pengembalian,
-                    'status' => $d->status ?? 'baik',
                     'keterangan' => $d->keterangan ?? '-',
                 ])->toArray(),
             ])->toArray(),
@@ -771,7 +769,7 @@ class GeminiService
 
     private function toolAdminCekPerawatanBarang(int $limit = 10): array
     {
-        $perawatans = PerawatanBarang::with('pengembalianDetail.sewaDetail.barang')
+        $perawatans = Perawatan::with('details.barang')
             ->orderByDesc('tgl_perawatan')
             ->orderByDesc('id')
             ->limit(min(20, max(1, $limit)))
@@ -781,10 +779,11 @@ class GeminiService
             'total_perawatan' => $perawatans->count(),
             'data' => $perawatans->map(fn ($p) => [
                 'id' => $p->id,
-                'barang' => $p->pengembalianDetail?->sewaDetail?->barang?->nama_barang ?? '-',
+                'barang' => $p->details->map(fn ($d) => ($d->barang?->nama_barang ?? '-').' ('.$d->qty.'x)')->implode(', ') ?: '-',
                 'tgl_perawatan' => $p->tgl_perawatan ? Carbon::parse($p->tgl_perawatan)->locale('id')->isoFormat('D MMM Y') : '-',
-                'biaya_perbaikan' => 'Rp '.number_format((float) ($p->biaya_perbaikan ?? 0), 0, ',', '.'),
-                'keterangan' => $p->keterangan ?? '-',
+                'biaya_perbaikan' => 'Rp '.number_format((float) ($p->total_biaya_perawatan ?? 0), 0, ',', '.'),
+                'status_pembayaran' => $p->status_pembayaran ?? '-',
+                'keterangan' => $p->details->pluck('keterangan')->filter()->implode('; ') ?: '-',
             ])->toArray(),
         ];
     }

@@ -549,7 +549,6 @@ export default function BarangIndex({
             <div className="space-y-2">
               <Label htmlFor="keterangan">Keterangan</Label>
               <TextArea
-                id="keterangan"
                 name="keterangan"
                 rows={3}
                 placeholder="Contoh: termasuk lensa 24-70mm, tas, dan baterai cadangan..."

@@ -245,7 +245,7 @@ export default function Dashboard({
       params.end_date = end;
     }
 
-    router.get(route("dashboard.index"), params, {
+    router.get("/admin/dashboard", params, {
       preserveState: true,
       preserveScroll: true,
       replace: true,

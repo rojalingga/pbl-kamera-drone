@@ -49,4 +49,3 @@ class CustomerSeeder extends Seeder
         }
     }
 }
-

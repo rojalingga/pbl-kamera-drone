@@ -46,7 +46,7 @@ class PerawatanController extends Controller
                         'status' => $detail->status ?? PerawatanDetail::STATUS_PERAWATAN,
                     ])
                     ->values())
-                ->addColumn('petugas', fn ($row) => $row->user?->name ?? '-')
+                ->addColumn('petugas', fn ($row) => $row->user?->nama_lengkap ?? '-')
                 ->addColumn('status_pembayaran', fn ($row) => $row->status_pembayaran ?? Perawatan::BAYAR_BELUM_LUNAS)
                 ->addColumn('is_owner_acc', fn ($row) => (int) ($row->is_owner_acc ?? Perawatan::STATUS_PENDING))
                 ->addColumn('alasan_penolakan', fn ($row) => $row->alasan_penolakan ?? '')

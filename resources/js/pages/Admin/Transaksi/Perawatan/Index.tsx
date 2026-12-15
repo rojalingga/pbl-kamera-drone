@@ -158,7 +158,7 @@ export default function PerawatanIndex({ permissions, barangs }: IndexProps) {
         return [
             item.tgl_perawatan,
             item.petugas,
-            item.barang_list,
+            item.detail_list.map((d) => d.barang).join(", "),
             item.status_pembayaran,
         ].some((value) => (value ?? "").toLowerCase().includes(keyword));
     });
@@ -584,7 +584,7 @@ export default function PerawatanIndex({ permissions, barangs }: IndexProps) {
                                                                 handleDelete(
                                                                     item.id,
                                                                     `${item.tgl_perawatan ?? "-"} - ${
-                                                                        item.barang_list ??
+                                                                        item.detail_list.map((d) => d.barang).join(", ") ||
                                                                         "-"}`,
                                                                 )
                                                             }

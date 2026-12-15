@@ -15,6 +15,7 @@ interface LandingProps {
   categories?: any[];
   brands?: any[];
   featuredProducts?: any[];
+  authModal?: string;
 }
 
 function LandingContent({ categories = [], brands = [], featuredProducts = [] }: LandingProps) {

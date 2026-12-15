@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { Head, Link, usePage, router } from "@inertiajs/react";
 import axios from "axios";
 import {
@@ -60,6 +60,10 @@ export default function ProductDetail({
     const [activePhoto, setActivePhoto] = useState<string>(
         photos[0] || "/assets/img/1 Kamera.jpg",
     );
+
+    useEffect(() => {
+        setActivePhoto(photos[0] || "/assets/img/1 Kamera.jpg");
+    }, [photos]);
     const [activeTab, setActiveTab] = useState<"description" | "spec">(
         "description",
     );
