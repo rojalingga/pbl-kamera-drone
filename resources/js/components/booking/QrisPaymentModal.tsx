@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { Link } from '@inertiajs/react';
 import { X, CheckCircle2, Clock, QrCode, RefreshCw, ShieldCheck } from 'lucide-react';
+import { formatRupiah, parseRupiah } from '@/utils/format';
 
 export interface QrisPaymentModalProps {
   isOpen: boolean;
@@ -123,7 +124,7 @@ export default function QrisPaymentModal({
             <div className="w-full bg-black/5 rounded-2xl p-4 mb-6 flex justify-between items-center text-sm">
               <span className="text-black/60">Total Terbayar:</span>
               <span className="font-bold text-brand-600 text-lg">
-                Rp{Number(sewa?.total_biaya ?? 0).toLocaleString('id-ID')}
+                Rp{formatRupiah(parseRupiah(sewa?.total_biaya ?? 0))}
               </span>
             </div>
 
@@ -163,7 +164,7 @@ export default function QrisPaymentModal({
             <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-brand-50 border border-brand-200/60 mb-5">
               <span className="text-xs text-black/60">Total Biaya:</span>
               <span className="text-base sm:text-lg font-black text-brand-600">
-                Rp{Number(sewa?.total_biaya ?? 0).toLocaleString('id-ID')}
+                Rp{formatRupiah(parseRupiah(sewa?.total_biaya ?? 0))}
               </span>
             </div>
 
