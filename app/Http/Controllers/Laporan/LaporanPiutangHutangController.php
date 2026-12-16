@@ -28,6 +28,7 @@ class LaporanPiutangHutangController extends Controller
             ->when($request->filled('status') && $request->status === 'lunas', fn ($query) => $query->whereRaw('terbayar >= nominal'))
             ->when($request->filled('status') && $request->status === 'belum', fn ($query) => $query->whereRaw('terbayar < nominal'))
             ->when($request->filled('tanggal_akhir'), fn ($query) => $query->whereDate('tgl_piutang', '<=', $request->tanggal_akhir))
+            ->orderByDesc('tgl_piutang')
             ->orderByDesc('id');
 
         return DataTables::of($data)->escapeColumns([])
@@ -74,6 +75,7 @@ class LaporanPiutangHutangController extends Controller
             ->when($request->filled('status') && $request->status === 'lunas', fn ($query) => $query->whereRaw('terbayar >= nominal'))
             ->when($request->filled('status') && $request->status === 'belum', fn ($query) => $query->whereRaw('terbayar < nominal'))
             ->when($request->filled('tanggal_akhir'), fn ($query) => $query->whereDate('tgl_piutang', '<=', $request->tanggal_akhir))
+            ->orderByDesc('tgl_piutang')
             ->orderByDesc('id')
             ->get();
 

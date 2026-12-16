@@ -25,7 +25,7 @@ class PengadaanBarangController extends Controller
         $permissions = HakAksesController::getUserPermissions();
 
         if (($request->has('datatable') || $request->wantsJson() || ($request->ajax() && $request->has('draw'))) && ! $request->header('X-Inertia')) {
-            $data = PengadaanBarang::with('details.barang')->orderByDesc('id');
+            $data = PengadaanBarang::with('details.barang')->orderByDesc('tgl_pengadaan')->orderByDesc('id');
 
             return DataTables::of($data)->escapeColumns([])
                 ->addIndexColumn()

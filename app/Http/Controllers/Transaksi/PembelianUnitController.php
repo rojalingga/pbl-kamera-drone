@@ -35,7 +35,7 @@ class PembelianUnitController extends Controller
         $permissions = HakAksesController::getUserPermissions();
 
         if (($request->has('datatable') || $request->wantsJson() || ($request->ajax() && $request->has('draw'))) && ! $request->header('X-Inertia')) {
-            $data = PembelianUnit::with(['details.barang', 'pengeluaran.rekening'])->orderByDesc('id');
+            $data = PembelianUnit::with(['details.barang', 'pengeluaran.rekening'])->orderByDesc('tanggal')->orderByDesc('id');
 
             return DataTables::of($data)->escapeColumns([])
                 ->addIndexColumn()

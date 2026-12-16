@@ -38,7 +38,7 @@ class SewaController extends Controller
         $permissions = HakAksesController::getUserPermissions();
 
         if (($request->has('datatable') || $request->wantsJson() || ($request->ajax() && $request->has('draw'))) && ! $request->header('X-Inertia')) {
-            $data = Sewa::with(['customer', 'user', 'details.barang'])->withExists('pengembalians')->orderByDesc('id');
+            $data = Sewa::with(['customer', 'user', 'details.barang'])->withExists('pengembalians')->orderByDesc('tgl_sewa')->orderByDesc('id');
 
             return DataTables::of($data)->escapeColumns([])
                 ->addIndexColumn()

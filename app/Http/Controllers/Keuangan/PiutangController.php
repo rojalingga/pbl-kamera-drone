@@ -19,7 +19,7 @@ class PiutangController extends Controller
         $permissions = HakAksesController::getUserPermissions();
 
         if (($request->has('datatable') || $request->wantsJson() || ($request->ajax() && $request->has('draw'))) && ! $request->header('X-Inertia')) {
-            $data = Piutang::with('pengembalian.sewa.customer')->orderByDesc('id');
+            $data = Piutang::with('pengembalian.sewa.customer')->orderByDesc('tgl_piutang')->orderByDesc('id');
 
             return DataTables::of($data)->escapeColumns([])
                 ->addIndexColumn()

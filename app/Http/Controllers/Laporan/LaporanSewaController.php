@@ -41,6 +41,7 @@ class LaporanSewaController extends Controller
             ->when($request->filled('tanggal_awal'), fn ($query) => $query->whereDate('tgl_sewa', '>=', $request->tanggal_awal))
             ->when($request->filled('tanggal_akhir'), fn ($query) => $query->whereDate('tgl_sewa', '<=', $request->tanggal_akhir))
             ->when($request->filled('id_customer'), fn ($query) => $query->where('id_customer', $request->id_customer))
+            ->orderByDesc('tgl_sewa')
             ->orderByDesc('id');
 
         return DataTables::of($data)->escapeColumns([])
@@ -89,6 +90,7 @@ class LaporanSewaController extends Controller
             ->when($request->filled('tanggal_awal'), fn ($query) => $query->whereDate('tgl_sewa', '>=', $request->tanggal_awal))
             ->when($request->filled('tanggal_akhir'), fn ($query) => $query->whereDate('tgl_sewa', '<=', $request->tanggal_akhir))
             ->when($request->filled('id_customer'), fn ($query) => $query->where('id_customer', $request->id_customer))
+            ->orderByDesc('tgl_sewa')
             ->orderByDesc('id')
             ->get();
 

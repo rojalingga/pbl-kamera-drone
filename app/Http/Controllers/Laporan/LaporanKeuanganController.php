@@ -46,8 +46,8 @@ class LaporanKeuanganController extends Controller
             ->when($awal, fn ($query) => $query->whereDate('tanggal', '>=', $awal))
             ->when($akhir, fn ($query) => $query->whereDate('tanggal', '<=', $akhir))
             ->when($request->filled('id_rekening'), fn ($query) => $query->where('id_rekening', $request->id_rekening))
-            ->orderBy('tanggal')
-            ->orderBy('id')
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id')
             ->get();
 
         $totalMasuk = (float) $riwayats->where('jenis', RiwayatSaldoService::MASUK)->sum('nominal');
@@ -124,8 +124,8 @@ class LaporanKeuanganController extends Controller
             ->when($request->filled('tanggal_awal'), fn ($query) => $query->whereDate('tanggal', '>=', $request->tanggal_awal))
             ->when($request->filled('tanggal_akhir'), fn ($query) => $query->whereDate('tanggal', '<=', $request->tanggal_akhir))
             ->when($request->filled('id_rekening'), fn ($query) => $query->where('id_rekening', $request->id_rekening))
-            ->orderBy('tanggal')
-            ->orderBy('id')
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id')
             ->get();
 
         $kepala = ['Tanggal', 'Jenis', 'Kategori', 'Rekening', 'Nominal', 'Saldo'];

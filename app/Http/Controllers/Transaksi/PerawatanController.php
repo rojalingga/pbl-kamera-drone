@@ -27,7 +27,7 @@ class PerawatanController extends Controller
         $permissions = HakAksesController::getUserPermissions();
 
         if (($request->has('datatable') || $request->wantsJson() || ($request->ajax() && $request->has('draw'))) && ! $request->header('X-Inertia')) {
-            $data = Perawatan::with('details.barang', 'user')->orderByDesc('id');
+            $data = Perawatan::with('details.barang', 'user')->orderByDesc('tgl_perawatan')->orderByDesc('id');
 
             return DataTables::of($data)->escapeColumns([])
                 ->addIndexColumn()

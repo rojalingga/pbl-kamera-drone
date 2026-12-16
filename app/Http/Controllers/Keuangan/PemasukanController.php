@@ -31,7 +31,7 @@ class PemasukanController extends Controller
         $permissions = HakAksesController::getUserPermissions();
 
         if (($request->has('datatable') || $request->wantsJson() || ($request->ajax() && $request->has('draw'))) && ! $request->header('X-Inertia')) {
-            $data = Pemasukan::with(['kategoriTransaksi', 'rekening', 'sewa', 'pengembalian'])->orderByDesc('id');
+            $data = Pemasukan::with(['kategoriTransaksi', 'rekening', 'sewa', 'pengembalian'])->orderByDesc('tgl_pemasukan')->orderByDesc('id');
 
             return DataTables::of($data)->escapeColumns([])
                 ->addIndexColumn()

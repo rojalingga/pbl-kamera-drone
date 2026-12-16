@@ -33,7 +33,7 @@ class PengembalianController extends Controller
         $permissions = HakAksesController::getUserPermissions();
 
         if (($request->has('datatable') || $request->wantsJson() || ($request->ajax() && $request->has('draw'))) && ! $request->header('X-Inertia')) {
-            $data = Pengembalian::with(['sewa.customer', 'user', 'details.sewaDetail.barang'])->orderByDesc('id');
+            $data = Pengembalian::with(['sewa.customer', 'user', 'details.sewaDetail.barang'])->orderByDesc('tgl_pengembalian')->orderByDesc('id');
 
             return DataTables::of($data)->escapeColumns([])
                 ->addIndexColumn()

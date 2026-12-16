@@ -44,6 +44,7 @@ class RiwayatStokController extends Controller
         $request->validate($rules, $messages);
 
         $data = RiwayatStok::where('id_barang', $request->id_barang)
+            ->orderByDesc('tanggal')
             ->orderByDesc('id')
             ->get()
             ->map(function ($row) {
